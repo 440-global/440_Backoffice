@@ -1,6 +1,6 @@
-"use client"
-import { useGetShipments } from '@/api/shipment';
-import React, { useEffect, useMemo, useState } from 'react'
+"use client";
+import { useGetShipments } from "@/api/shipment";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Table,
   TableBody,
@@ -10,28 +10,49 @@ import {
   TablePagination,
   TableRow,
 } from "@/components/ui/table/TableWrapper";
-import { fmtDateTime } from '@/lib/funcs';
+import { fmtDateTime } from "@/lib/funcs";
 import { ActionDropdown, Button, Card, Input } from "@/components/ui";
-import { RiAddFill, RiFilterLine, RiFilterOffLine, RiShip2Line } from 'react-icons/ri';
-import MyModal from '@/components/dashboard/Modal';
-import { ShipmentParams } from '@/types/types';
-import AddShipment from '@/components/shipments/AddShipment';
-import { cn } from '@/components/ui/utils';
-import { shipmentStatusPillClass } from '@/lib/order-badges';
-import ViewShipment from '@/components/shipments/ViewShipment';
-import EditShipment from '@/components/shipments/EditShipment';
-import UpdateShipment from '@/components/shipments/UpdateShipment';
-import AddShipmentEvent from '@/components/shipments/AddShipmentEvent';
-import CopyButton from '@/components/ui/copy_button';
-import { useCan, useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can';
-import { SHIPMENT_MODES, SHIPMENT_PROVIDERS, SHIPMENT_STAGES, SHIPMENT_STATUSES, labelize, stageLabel } from '@/lib/enums';
-import AddOrdersToShipment from '@/components/shipments/AddOrdersToShipment';
+import {
+  RiAddFill,
+  RiFilterLine,
+  RiFilterOffLine,
+  RiShip2Line,
+} from "react-icons/ri";
+import MyModal from "@/components/dashboard/Modal";
+import { ShipmentParams } from "@/types/types";
+import AddShipment from "@/components/shipments/AddShipment";
+import { cn } from "@/components/ui/utils";
+import { shipmentStatusPillClass } from "@/lib/order-badges";
+import ViewShipment from "@/components/shipments/ViewShipment";
+import EditShipment from "@/components/shipments/EditShipment";
+import UpdateShipment from "@/components/shipments/UpdateShipment";
+import AddShipmentEvent from "@/components/shipments/AddShipmentEvent";
+import CopyButton from "@/components/ui/copy_button";
+import {
+  useCan,
+  useCanCreate,
+  useCanDelete,
+  useCanManage,
+  useCanUpdate,
+  useCanView,
+} from "@/hooks/use-can";
+import {
+  SHIPMENT_MODES,
+  SHIPMENT_PROVIDERS,
+  SHIPMENT_STAGES,
+  SHIPMENT_STATUSES,
+  labelize,
+  stageLabel,
+} from "@/lib/enums";
+import AddOrdersToShipment from "@/components/shipments/AddOrdersToShipment";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
+import FilterDrawer from "@/components/ui/filter_drawer";
 
-type Props = {}
+type Props = {};
 
 const defaultFilters: ShipmentParams = {
   page: 1,
-  limit: 10,
+  limit: 20,
   status: "",
   mode: "",
   stage: "",
@@ -40,7 +61,7 @@ const defaultFilters: ShipmentParams = {
   trackingNumber: "",
   containerNumber: "",
   delayed: false,
-}
+};
 
 const STATUS_OPTIONS = SHIPMENT_STATUSES;
 const MODE_OPTIONS = SHIPMENT_MODES;
@@ -55,12 +76,26 @@ const DELAYED_OPTIONS = [
 const Shipments = (props: Props) => {
   const [tempFilters, setTempFilters] = useState(defaultFilters);
   const [filters, setFilters] = useState(defaultFilters);
-  const [modalType, setModalType] = useState<"add" | "view" | "edit" | "update" | "event" | "add-orders" | null>(
+  const [modalType, setModalType] = useState<
+    "add" | "view" | "edit" | "update" | "event" | "add-orders" | null
+  >(null);
+  const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(
     null,
   );
-  const [selectedShipmentId, setSelectedShipmentId] = useState<number | null>(null);
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange
+  } = useDraftFilters(defaultFilters);
 
-  const { data, isPending, error } = useGetShipments(filters);
+  const { data, isPending, error } = useGetShipments(applied);
   const shipments = data?.data?.shipments ?? [];
   const totalPages = data?.data?.totalPages;
   const page = data?.data?.page;
@@ -112,8 +147,9 @@ const Shipments = (props: Props) => {
   const canView = useCanView("shipments");
   const canUpdate = useCanUpdate("shipments");
   const canCreate = useCanCreate("shipments");
-  const canDelete = useCanDelete("shipments");
-  const canManage = useCanManage("shipments");
+
+  const countActive = (f: ShipmentParams) =>
+    Object.values(f).filter(Boolean).length;
 
   return (
     <>
@@ -131,194 +167,6 @@ const Shipments = (props: Props) => {
         )}
       </div>
 
-      <Card className="shadow-none! border border-(--table-border) mb-4 p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-5 lg:grid-cols-5 gap-3">
-          <Input
-            element="select"
-            value={tempFilters.limit!}
-            name="limit"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                limit: Number(e.target.value),
-              }))
-            }
-            tag="Limit"
-            placeholder="Limit"
-            genStyle="my-0! flex-1"
-            selectOptions={[10, 20, 30, 40, 50].map((val) => {
-              return {
-                label: String(val),
-                value: String(val),
-              };
-            })}
-          />
-          <Input
-            element="select"
-            value={tempFilters.status!}
-            name="status"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                status: e.target.value,
-              }))
-            }
-            tag="Status"
-            placeholder="Select shipment status"
-            genStyle="my-0! flex-1"
-            selectOptions={STATUS_OPTIONS.map((val) => {
-              return {
-                label: labelize(val),
-                value: String(val),
-              };
-            })}
-          />
-          <Input
-            element="select"
-            value={tempFilters.mode!}
-            name="mode"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                mode: e.target.value,
-              }))
-            }
-            tag="Mode"
-            placeholder="Select shipment mode"
-            genStyle="my-0! flex-1"
-            selectOptions={MODE_OPTIONS.map((val) => {
-              return {
-                label: labelize(val),
-                value: String(val),
-              };
-            })}
-          />
-          <Input
-            element="select"
-            value={tempFilters.stage!}
-            name="stage"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                stage: e.target.value,
-              }))
-            }
-            tag="Stage"
-            placeholder="Stage"
-            genStyle="my-0! flex-1"
-            selectOptions={STAGE_OPTIONS.map((val) => {
-              return {
-                label: stageLabel(val),
-                value: String(val),
-              };
-            })}
-          />
-          <Input
-            element="select"
-            value={tempFilters.provider!}
-            name="provider"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                provider: e.target.value,
-              }))
-            }
-            tag="Provider"
-            placeholder="Select provider"
-            genStyle="my-0! flex-1"
-            selectOptions={PROVIDER_OPTIONS.map((val) => {
-              return {
-                label: labelize(val),
-                value: String(val),
-              };
-            })}
-          />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-5 lg:grid-cols-5 gap-3">
-          <Input
-            element="input"
-            value={tempFilters.orderReference!}
-            name="orderReference"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                orderReference: e.target.value,
-              }))
-            }
-            tag="Order Reference"
-            placeholder="Order Reference"
-            genStyle="my-0! flex-1"
-          />
-          <Input
-            element="input"
-            value={tempFilters.trackingNumber!}
-            name="trackingNumber"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                trackingNumber: e.target.value,
-              }))
-            }
-            tag="Tracking Number"
-            placeholder="Tracking Number"
-            genStyle="my-0! flex-1"
-          />
-          <Input
-            element="input"
-            value={tempFilters.containerNumber!}
-            name="containerNumber"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                containerNumber: e.target.value,
-              }))
-            }
-            tag="Container Number"
-            placeholder="Container Number"
-            genStyle="my-0! flex-1"
-          />
-          <Input
-            element="select"
-            value={
-              tempFilters.delayed === undefined
-                ? ""
-                : String(tempFilters.delayed)
-            }
-            name="delayed"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                delayed: e.target.value === "true",
-              }))
-            }
-            tag="Delayed"
-            placeholder="Delayed"
-            genStyle="my-0! flex-1"
-            selectOptions={DELAYED_OPTIONS.map((val) => ({
-              label: val.label,
-              value: String(val.value),
-            }))}
-          />
-          <div className="flex flex-wrap gap-2 justify-end items-end">
-            <Button
-              onClick={handleClear}
-              className="flex items-center gap-1 py-2! px-4! rounded-lg! bg-red-500"
-            >
-              <RiFilterOffLine />
-              Clear
-            </Button>
-            <Button
-              primary
-              onClick={handleApply}
-              className="flex items-center gap-1 py-2! px-4! rounded-lg!"
-            >
-              <RiFilterLine />
-              Apply filters
-            </Button>
-          </div>
-        </div>
-      </Card>
-
       <Table
         aria-label="Shipments' Table"
         filterable
@@ -327,6 +175,12 @@ const Shipments = (props: Props) => {
         // onPageSizeChange={handlePageSizeChange}
         title="Shipments Table"
         filter_placeholder="Narrow this page by tracking number or carrier..."
+        customFilter={
+          <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+            <RiFilterLine />
+            Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+          </Button>
+        }
       >
         <TableHeader>
           <TableRow>
@@ -357,7 +211,9 @@ const Shipments = (props: Props) => {
               <TableCell>{shipment.trackingNumber ?? "—"}</TableCell>
               <TableCell>{shipment.carrier ?? "—"}</TableCell>
               <TableCell>{labelize(shipment.provider)}</TableCell>
-              <TableCell>{fmtDateTime(shipment.estimatedDelivery ?? undefined)}</TableCell>
+              <TableCell>
+                {fmtDateTime(shipment.estimatedDelivery ?? undefined)}
+              </TableCell>
               <TableCell>
                 <span
                   className={cn(
@@ -371,15 +227,17 @@ const Shipments = (props: Props) => {
               <TableCell>
                 <ActionDropdown
                   actions={[
-                    ...(canView ? [
-                      {
-                        label: "View",
-                        onClick: () => {
-                          setModalType("view");
-                          setSelectedShipmentId(shipment.id);
-                        },
-                      },
-                    ] : []),
+                    ...(canView
+                      ? [
+                          {
+                            label: "View",
+                            onClick: () => {
+                              setModalType("view");
+                              setSelectedShipmentId(shipment.id);
+                            },
+                          },
+                        ]
+                      : []),
                     ...(canUpdate
                       ? [
                           {
@@ -429,6 +287,109 @@ const Shipments = (props: Props) => {
         totalItems={totalItems}
         itemLabel="shipment(s)"
       />
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={apply}
+        onReset={reset}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="select"
+          value={draft.status!}
+          name="status"
+          handler={handleChange}
+          tag="Status"
+          placeholder="Select shipment status"
+          selectOptions={STATUS_OPTIONS.map((val) => {
+            return {
+              label: labelize(val),
+              value: String(val),
+            };
+          })}
+        />
+        <Input
+          element="select"
+          value={draft.mode!}
+          name="mode"
+          handler={handleChange}
+          tag="Mode"
+          placeholder="Select shipment mode"
+          selectOptions={MODE_OPTIONS.map((val) => {
+            return {
+              label: labelize(val),
+              value: String(val),
+            };
+          })}
+        />
+        <Input
+          element="select"
+          value={draft.stage!}
+          name="stage"
+          handler={handleChange}
+          tag="Stage"
+          placeholder="Select stage"
+          selectOptions={STAGE_OPTIONS.map((val) => {
+            return {
+              label: stageLabel(val),
+              value: String(val),
+            };
+          })}
+        />
+        <Input
+          element="select"
+          value={draft.provider!}
+          name="provider"
+          handler={handleChange}
+          tag="Provider"
+          placeholder="Select provider"
+          selectOptions={PROVIDER_OPTIONS.map((val) => {
+            return {
+              label: labelize(val),
+              value: String(val),
+            };
+          })}
+        />
+        <Input
+          element="input"
+          value={draft.orderReference!}
+          name="orderReference"
+          handler={handleChange}
+          tag="Order Reference"
+          placeholder="Order Reference"
+        />
+        <Input
+          element="input"
+          value={draft.trackingNumber!}
+          name="trackingNumber"
+          handler={handleChange}
+          tag="Tracking Number"
+          placeholder="Tracking Number"
+        />
+        <Input
+          element="input"
+          value={draft.containerNumber!}
+          name="containerNumber"
+          handler={handleChange}
+          tag="Container Number"
+          placeholder="Container Number"
+        />
+        <Input
+          element="select"
+          value={
+            draft.delayed === undefined ? "" : String(draft.delayed)
+          }
+          name="delayed"
+          handler={handleChange}
+          tag="Delayed"
+          placeholder="Delayed"
+          selectOptions={DELAYED_OPTIONS.map((val) => ({
+            label: val.label,
+            value: String(val.value),
+          }))}
+        />
+      </FilterDrawer>
 
       {selectedShipmentId && modalType == "view" && (
         <MyModal
@@ -497,14 +458,14 @@ const Shipments = (props: Props) => {
           onXClose={() => setModalType(null)}
           title={`Add order shipment #${selectedShipmentId}`}
         >
-          <AddOrdersToShipment 
-            onSuccess={() => setModalType(null)} 
+          <AddOrdersToShipment
+            onSuccess={() => setModalType(null)}
             shipmentId={selectedShipmentId}
           />
         </MyModal>
       )}
     </>
   );
-}
+};
 
-export default Shipments
+export default Shipments;
