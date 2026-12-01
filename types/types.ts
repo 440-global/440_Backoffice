@@ -2395,8 +2395,6 @@ export type AddCustomerPayload = {
   shopName?: string;
   /** Optional. */
   address?: string;
-  /** Optional, at least 8 characters. Left out, the server makes one and emails it to the customer. */
-  temporaryPassword?: string;
 };
 
 /** The payment states an admin can record on a new order. There is no REFUNDED. */

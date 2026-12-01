@@ -4,9 +4,12 @@ import { useMemo, useState } from "react";
 import { useGetAdminOrder, useGetAdminOrders } from "@/api/orders";
 import MyModal from "@/components/dashboard/Modal";
 import { AdminOrderDetailPanel } from "@/components/orders/AdminOrderDetailPanel";
-import { ActionDropdown, Button, Card } from "@/components/ui";
+import { ActionDropdown, Button, Card, Input } from "@/components/ui";
 import { cn } from "@/components/ui/utils";
-import { adminOrderStatusPillClass, orderTypePillClass } from "@/lib/order-badges";
+import {
+  adminOrderStatusPillClass,
+  orderTypePillClass,
+} from "@/lib/order-badges";
 import { formatOrderTypeLabel, getOrderType } from "@/lib/order-type";
 import {
   Table,
@@ -28,9 +31,18 @@ import { RiArchiveDrawerFill, RiCloseLine, RiFilterLine } from "react-icons/ri";
 import AddShipment from "@/components/shipments/AddShipment";
 import CopyButton from "@/components/ui/copy_button";
 import AddShipmentCharge from "../../../components/orders/AddShipmentCharge";
-import { useCan, useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
+import {
+  useCan,
+  useCanCreate,
+  useCanDelete,
+  useCanManage,
+  useCanUpdate,
+  useCanView,
+} from "@/hooks/use-can";
 import { isClosedOrder } from "@/lib/enums";
 import UpdateDate from "@/components/orders/UpdateDate";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
+import FilterDrawer from "@/components/ui/filter_drawer";
 
 const fmt = (n: number | undefined | null) =>
   new Intl.NumberFormat("en-NG", {
@@ -57,6 +69,10 @@ const ORDER_STATUS_OPTIONS = [
   "DISPUTE_RAISED",
 ];
 
+const CHECKOUT_TYPE_OPTIONS = ["", "BALE", "DIRECT"];
+
+const PAYMENT_STATE_OPTIONS = ["", "COMPLETED", "PENDING"];
+
 type DraftFilters = {
   status: string;
   checkoutType: AdminOrderCheckoutType | "";
@@ -81,7 +97,10 @@ const defaultDraft: DraftFilters = {
   sortOrder: "DESC",
 };
 
-function parseOptionalPositiveInt(raw: string, label: string): number | undefined {
+function parseOptionalPositiveInt(
+  raw: string,
+  label: string,
+): number | undefined {
   const t = raw.trim();
   if (!t) return undefined;
   const n = Number.parseInt(t, 10);
@@ -100,14 +119,25 @@ function optionalPositiveInt(raw: string): number | undefined {
 
 export default function OrdersPage() {
   const canWriteShipment = useCan("shipments:manage");
-  const canWriteShipping = useCan("shipping:create");
-  const [draft, setDraft] = useState<DraftFilters>(defaultDraft);
-  const [applied, setApplied] = useState<DraftFilters>(defaultDraft);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [paramError, setParamError] = useState<string | null>(null);
   const [detailOrderId, setDetailOrderId] = useState<number | null>(null);
-  const [modalType, setModalType] = useState<'add' | 'view' | 'shipping' | 'edit-date' | null>(null);
+  const [modalType, setModalType] = useState<
+    "add" | "view" | "shipping" | "edit-date" | null
+  >(null);
+
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange
+  } = useDraftFilters(defaultDraft);
 
   const queryParams = useMemo(() => {
     const baleId = optionalPositiveInt(applied.baleId);
@@ -143,42 +173,12 @@ export default function OrdersPage() {
   const startIndex = totalItems === 0 ? 0 : (page - 1) * limit + 1;
   const endIndex = Math.min(page * limit, totalItems);
 
-  const handleApply = () => {
-    setParamError(null);
-    try {
-      parseOptionalPositiveInt(draft.baleId, "Bale ID");
-      parseOptionalPositiveInt(draft.baleCycle, "Bale cycle");
-      parseOptionalPositiveInt(draft.customerId, "Customer ID");
-    } catch (e) {
-      setParamError(e instanceof Error ? e.message : "Invalid filter.");
-      return;
-    }
-    setApplied(draft);
-    setPage(1);
-  };
-
-  const handleClear = () => {
-    setDraft(defaultDraft);
-    setApplied(defaultDraft);
-    setPage(1);
-    setParamError(null);
-  };
-
-  const isFiltered =
-    !!draft.status ||
-    !!draft.checkoutType ||
-    !!draft.paymentState ||
-    !!draft.view ||
-    !!draft.baleId.trim() ||
-    !!draft.baleCycle.trim() ||
-    !!draft.customerId.trim();
-
   // Permissions
   const canView = useCanView("orders");
   const canUpdate = useCanUpdate("orders");
-  const canCreate = useCanCreate("orders");
-  const canDelete = useCanDelete("orders");
-  const canManage = useCanManage("orders");
+
+  const countActive = (f: DraftFilters) =>
+    Object.values(f).filter(Boolean).length;
 
   return (
     <>
@@ -244,164 +244,6 @@ export default function OrdersPage() {
         </Card>
       </div>
 
-      <Card className="shadow-none! border border-(--table-border) mb-4 p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <select
-            value={draft.status}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, status: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          >
-            <option value="">All statuses</option>
-            {ORDER_STATUS_OPTIONS.filter(Boolean).map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
-          <select
-            value={draft.checkoutType}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                checkoutType: e.target.value as AdminOrderCheckoutType | "",
-              }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          >
-            <option value="">All checkout types</option>
-            <option value="BALE">BALE</option>
-            <option value="DIRECT">DIRECT</option>
-          </select>
-          <select
-            value={draft.paymentState}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                paymentState: e.target.value as AdminOrderPaymentState | "",
-              }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          >
-            <option value="">All payment states</option>
-            <option value="COMPLETED">COMPLETED</option>
-            <option value="PENDING">PENDING</option>
-          </select>
-          {/* <select
-            value={draft.view}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                view: e.target.value as AdminOrdersListView | "",
-              }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          >
-            <option value="">View: orders (default)</option>
-            <option value="orders">orders</option>
-            <option value="pool_checkout">pool_checkout</option>
-          </select> */}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <input
-            type="number"
-            min={1}
-            placeholder="Bale ID"
-            value={draft.baleId}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, baleId: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          />
-          {/* <input
-            type="number"
-            min={1}
-            placeholder="Bale cycle"
-            value={draft.baleCycle}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, baleCycle: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          /> */}
-          <input
-            type="number"
-            min={1}
-            placeholder="Customer ID"
-            value={draft.customerId}
-            onChange={(e) =>
-              setDraft((d) => ({ ...d, customerId: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-          />
-          <div className="flex gap-2 relative">
-            <select
-              value={draft.sortBy}
-              onChange={(e) =>
-                setDraft((d) => ({
-                  ...d,
-                  sortBy: e.target.value as AdminOrdersSortBy,
-                }))
-              }
-              className="flex-1 px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm pl-14"
-            >
-              <option value="id">ID</option>
-              <option value="status">Status</option>
-              <option value="totalAmount">Total Amount</option>
-              <option value="amountPaid">Amount Paid</option>
-              <option value="createdAt">Created At</option>
-              <option value="updatedAt">Updated At</option>
-            </select>
-            <span className="absolute top-3 left-2 font-bold text-xs">
-              Sort By:
-            </span>
-            <select
-              value={draft.sortOrder}
-              onChange={(e) =>
-                setDraft((d) => ({
-                  ...d,
-                  sortOrder: e.target.value as AdminSortOrder,
-                }))
-              }
-              className="w-24 px-2 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm"
-            >
-              <option value="DESC">DESC</option>
-              <option value="ASC">ASC</option>
-            </select>
-          </div>
-          <div className="flex flex-wrap gap-2 justify-end">
-            {isFiltered && (
-              <Button
-                onClick={handleClear}
-                className="flex items-center gap-1 py-2! px-4! rounded-lg! bg-(--card)! text-(--text)! border border-(--table-border)"
-              >
-                <RiCloseLine />
-                Clear
-              </Button>
-            )}
-            <Button
-              primary
-              onClick={handleApply}
-              className="flex items-center gap-1 py-2! px-4! rounded-lg!"
-            >
-              <RiFilterLine />
-              Apply filters
-            </Button>
-          </div>
-        </div>
-        {paramError && (
-          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-            {paramError}
-          </p>
-        )}
-        {isError && (
-          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-            {(error as { message?: string })?.message ??
-              "Failed to load orders."}
-          </p>
-        )}
-      </Card>
-
       <Table
         aria-label="Admin orders"
         pageSize={limit}
@@ -410,6 +252,13 @@ export default function OrdersPage() {
           setLimit(s);
           setPage(1);
         }}
+        title="Orders"
+        customFilter={
+          <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+            <RiFilterLine />
+            Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+          </Button>
+        }
       >
         <TableHeader>
           <TableRow>
@@ -523,26 +372,33 @@ export default function OrdersPage() {
                   <TableCell>
                     <ActionDropdown
                       actions={[
-                        ...(canView ? [
-                          {
-                            label: "View",
-                            onClick: () => {
-                              setDetailOrderId(order.id);
-                              setModalType("view");
-                            },
-                          },
-                        ] : []),
-                        ...(canUpdate ? [
-                          {
-                            label: "Edit order date",
-                            onClick: () => {
-                              setDetailOrderId(order.id);
-                              setModalType("edit-date");
-                            },
-                          },
-                        ] : []),
+                        ...(canView
+                          ? [
+                              {
+                                label: "View",
+                                onClick: () => {
+                                  setDetailOrderId(order.id);
+                                  setModalType("view");
+                                },
+                              },
+                            ]
+                          : []),
+                        ...(canUpdate
+                          ? [
+                              {
+                                label: "Edit order date",
+                                onClick: () => {
+                                  setDetailOrderId(order.id);
+                                  setModalType("edit-date");
+                                },
+                              },
+                            ]
+                          : []),
                         // The backend refuses a shipment for an order that is in a bale or already on a shipment.
-                        ...(canWriteShipment && order.baleId == null && order.shipmentId == null && !isClosedOrder(order.status)
+                        ...(canWriteShipment &&
+                        order.baleId == null &&
+                        order.shipmentId == null &&
+                        !isClosedOrder(order.status)
                           ? [
                               {
                                 label: "Add shipment",
@@ -590,6 +446,61 @@ export default function OrdersPage() {
         totalItems={totalItems}
         itemLabel="orders"
       />
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={apply}
+        onReset={reset}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="select"
+          name="status"
+          value={draft.status}
+          handler={handleChange}
+          tag="Order Status"
+          selectOptions={ORDER_STATUS_OPTIONS.filter(Boolean).map((s) => ({
+            label: s,
+            value: s.replace(/_/g, " "),
+          }))}
+          placeholder="Select order status"
+        />
+        <Input
+          element="select"
+          name="status"
+          value={draft.checkoutType}
+          handler={handleChange}
+          tag="Checkout Type"
+          selectOptions={CHECKOUT_TYPE_OPTIONS.filter(Boolean).map((s) => ({
+            label: s,
+            value: s.replace(/_/g, " "),
+          }))}
+          placeholder="Select checkout type"
+        />
+        <Input
+          element="select"
+          name="status"
+          value={draft.paymentState}
+          handler={handleChange}
+          tag="Payment State"
+          selectOptions={PAYMENT_STATE_OPTIONS.filter(Boolean).map((s) => ({
+            label: s,
+            value: s.replace(/_/g, " "),
+          }))}
+          placeholder="Select payment state"
+        />
+        <Input
+          element="input"
+          input_type="number"
+          min={1}
+          placeholder="Customer ID"
+          name="customerId"
+          tag="Customer ID"
+          value={draft.customerId}
+          handler={handleChange}
+        />
+      </FilterDrawer>
 
       {detailOrderId && modalType == "view" && (
         <MyModal

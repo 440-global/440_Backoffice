@@ -18,8 +18,7 @@ const defaultValues: FormValues = {
   email: "",
   phone: "",
   shopName: "",
-  address: "",
-  temporaryPassword: "",
+  address: ""
 };
 
 const AddCustomer = ({ onSuccess }: Props) => {
@@ -45,7 +44,6 @@ const AddCustomer = ({ onSuccess }: Props) => {
       phone: values.phone.trim(),
       shopName: trimmed(values.shopName),
       address: trimmed(values.address),
-      temporaryPassword: values.temporaryPassword || undefined,
     };
 
     mutate(payload, {
@@ -66,8 +64,6 @@ const AddCustomer = ({ onSuccess }: Props) => {
       },
     });
   };
-
-  const passwordTooShort = values.temporaryPassword.length > 0 && values.temporaryPassword.length < 8;
 
   return (
     <form onSubmit={handleSubmit}>
@@ -129,25 +125,12 @@ const AddCustomer = ({ onSuccess }: Props) => {
         maxLength={500}
         error={fieldErrors.address}
       />
-      <Input
-        element="input"
-        input_type="password"
-        name="temporaryPassword"
-        value={values.temporaryPassword}
-        handler={handleChange}
-        placeholder="At least 8 characters"
-        tag="Temporary password"
-        helperText="Leave empty and a password is generated and emailed to the customer. They must change it at first login."
-        optional
-        maxLength={128}
-        error={fieldErrors.temporaryPassword ?? (passwordTooShort ? "Use at least 8 characters." : undefined)}
-      />
       {parsed && !Object.keys(fieldErrors).length && (
         <p role="alert" className="mb-3 text-sm text-red-500">
           {parsed.code === "CUSTOMER_EXISTS" ? "A customer with this email or phone already exists." : parsed.message}
         </p>
       )}
-      <Button type="submit" primary isFullWidth isLoading={isPending} disabled={passwordTooShort}>
+      <Button type="submit" primary isFullWidth isLoading={isPending} disabled={isPending}>
         {isPending ? "Adding customer..." : "Add customer"}
       </Button>
     </form>
