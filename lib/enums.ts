@@ -42,6 +42,7 @@ export const SEA_STAGES = [
   "ARRIVED_DEST_PORT",
   "CUSTOMS",
   "CLEARED",
+  "AT_DEST_WAREHOUSE",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
 ] as const;
@@ -53,6 +54,7 @@ export const AIR_STAGES = [
   "ARRIVED_DEST_AIRPORT",
   "CUSTOMS",
   "CLEARED",
+  "AT_DEST_WAREHOUSE",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
 ] as const;
@@ -71,6 +73,7 @@ export const SHIPMENT_STAGES = [
   "ARRIVED_DEST_AIRPORT",
   "CUSTOMS",
   "CLEARED",
+  "AT_DEST_WAREHOUSE",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
   ...EXCEPTION_STAGES,
@@ -88,6 +91,7 @@ export const STAGE_LABELS: Record<ShipmentStage, string> = {
   ARRIVED_DEST_AIRPORT: "Arrived at destination airport",
   CUSTOMS: "In customs",
   CLEARED: "Cleared customs",
+  AT_DEST_WAREHOUSE: "At 440 warehouse",
   OUT_FOR_DELIVERY: "Out for delivery",
   DELIVERED: "Delivered",
   DELAYED: "Delayed",
