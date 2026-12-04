@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import { cn } from "./utils";
 import AmountInput from "./amount-input";
+import Dropdown from "./dropdown";
 
 type CheckboxOption = {
   value: string;
@@ -169,10 +170,10 @@ const InputComponent = ({
 
   // SELECT
   if (element === "select") {
-    const options: SelectOption[] = (selectOptions ?? []).map((opt) =>
+    const options: { label: string; value: string }[] = (selectOptions ?? []).map((opt) =>
       typeof opt === "number"
         ? { label: String(opt), value: String(opt) }
-        : opt,
+        : { label: opt.label, value: String(opt.value) },
     );
 
     return (
@@ -183,32 +184,24 @@ const InputComponent = ({
           required={required}
           optional={optional}
         />
-        <select
+        <Dropdown<string>
           id={fieldId}
           name={name}
-          value={value as string}
-          onChange={handler}
-          required={required}
+          options={options}
+          value={value === null ? "" : String(value)}
+          placeholder={placeholder}
           disabled={disabled}
           onFocus={onFocus}
-          aria-invalid={!!error}
+          error={!!error}
           aria-describedby={describedBy}
-          className={cn(
-            "w-full p-3 bg-(--card) rounded-lg border border-slate-200 focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
-            disabled && "opacity-50 cursor-not-allowed",
-            error && errorRing,
-            styling,
-          )}
-        >
-          <option value="" disabled className="text-(--muted)!">
-            {placeholder}
-          </option>
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          wrapperClassName="w-full"
+          className={cn("p-3 rounded-lg", styling)}
+          onChange={(selected) =>
+            handler({
+              target: { name, value: selected, type: "select-one" },
+            } as unknown as React.ChangeEvent<any>)
+          }
+        />
         {message}
       </div>
     );

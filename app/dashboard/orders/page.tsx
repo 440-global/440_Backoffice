@@ -185,10 +185,6 @@ export default function OrdersPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold">Orders</h1>
-          <p className="text-(--muted) text-sm mt-1">
-            <code className="text-xs">GET /admin/orders</code> — B2B checkout
-            orders (filters match API query params).
-          </p>
         </div>
       </div>
 
