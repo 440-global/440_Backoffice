@@ -1,5 +1,5 @@
 import http from "@/lib/http";
-import { InspectionDepth, InspectTierHistory, RateHistory, SingleLogisticsRate, SingleRate, UpdateInspectRate, UpdateRatePayload } from "@/types/types";
+import { FxPair, InspectionDepth, InspectTierHistory, PairRate, PairRateHistory, RateHistory, SingleLogisticsRate, SingleRate, UpdateInspectRate, UpdateRatePayload } from "@/types/types";
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 type UpdatePayload = {
@@ -32,6 +32,45 @@ export const useUpdateCurrency = (currencyId: number) => {
     mutationKey: ['rates', currencyId],
     mutationFn: (body: UpdatePayload) => {
       return http.put(`/admin/rates/exchange/${currencyId}`, body);
+    },
+  });
+};
+
+// ---------- Currency pair rates (e.g. CNY-NGN: the wallet conversion rate) ----------
+
+export type UpdatePairRatePayload = {
+  rate: number;
+  note?: string;
+  /** Required to save a change of more than 10% (otherwise 409 LARGE_RATE_CHANGE). */
+  confirmLargeChange?: boolean;
+};
+
+export const useGetPairRates = () => {
+  return useQuery<PairRate[]>({
+    queryKey: ['rates', 'pairs'],
+    queryFn: async () => {
+      const res = await http.get('/admin/rates/pairs');
+      return res.data.data;
+    },
+  });
+};
+
+export const useGetPairHistory = (pair: FxPair | null) => {
+  return useQuery<PairRateHistory[]>({
+    queryKey: ['rates', 'pairs', 'history', pair],
+    queryFn: async () => {
+      const res = await http.get(`/admin/rates/pairs/${pair}/history`, { params: { limit: 100 } });
+      return res.data.data;
+    },
+    enabled: !!pair,
+  });
+};
+
+export const useUpdatePairRate = (pair: FxPair | null) => {
+  return useMutation({
+    mutationKey: ['rates', 'pairs', pair],
+    mutationFn: (body: UpdatePairRatePayload) => {
+      return http.put(`/admin/rates/pairs/${pair}`, body);
     },
   });
 };

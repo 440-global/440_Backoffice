@@ -8,7 +8,6 @@ import {
   ShipmentEventVoidPayload,
   ShipmentParams,
   ShipmentResponse,
-  UpdateShipmentPayload,
 } from "@/types/types";
 import { useQuery } from "@tanstack/react-query";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
@@ -74,15 +73,6 @@ export const useUpdateShipment = (shipmentId: number) =>
     mutationFn: async (body) => http.patch(`/admin/shipments/${shipmentId}`, body),
     invalidate: shipmentKeys,
     successMessage: "Shipment updated",
-    silentError: true,
-  });
-
-export const useUpdateShipmentStatus = (shipmentId: number) =>
-  useAdminMutation<unknown, WithKey<{ body: UpdateShipmentPayload }>>({
-    mutationFn: async ({ body, idempotencyKey }) =>
-      http.patch(`/admin/shipments/${shipmentId}/status`, body, { headers: { "Idempotency-Key": idempotencyKey } }),
-    invalidate: shipmentKeys,
-    successMessage: "Shipment status updated",
     silentError: true,
   });
 
