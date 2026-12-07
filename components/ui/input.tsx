@@ -230,7 +230,7 @@ const InputComponent = ({
           aria-invalid={!!error}
           aria-describedby={describedBy}
           className={cn(
-            "w-full p-3 bg-(--card) rounded-lg border border-slate-200 focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full p-3 bg-(--card) rounded-lg border border-(--table-border) focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
             error && errorRing,
             styling,
           )}
@@ -262,7 +262,7 @@ const InputComponent = ({
                   "border rounded-lg p-3 cursor-pointer transition focus-within:ring-2 focus-within:ring-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
                   checked
                     ? "border-(--primary) bg-(--primary) text-white"
-                    : "border-gray-300 hover:border-(--primary)",
+                    : "border-(--table-border) hover:border-(--primary)",
                   styling,
                 )}
               >
@@ -308,7 +308,7 @@ const InputComponent = ({
                   "border rounded-md p-2 cursor-pointer transition flex items-center justify-center disabled:cursor-not-allowed disabled:opacity-50",
                   checked
                     ? "border-(--primary) ring ring-(--primary) text-(--primary) bg-(--primary)/10"
-                    : "border-gray-300 hover:border-(--primary)",
+                    : "border-(--table-border) hover:border-(--primary)",
                   styling,
                 )}
               >
@@ -391,7 +391,7 @@ const InputComponent = ({
           aria-invalid={!!error}
           aria-describedby={describedBy}
           className={cn(
-            "w-full p-3 bg-(--bg-surface) rounded-lg border border-slate-200 focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full p-3 bg-(--bg-surface) rounded-lg border border-(--table-border) focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
             !!leftIcon && "pl-10",
             error && errorRing,
             styling,

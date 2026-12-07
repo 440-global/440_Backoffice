@@ -74,7 +74,6 @@ const DELAYED_OPTIONS = [
 ] as const;
 
 const Shipments = (props: Props) => {
-  const [tempFilters, setTempFilters] = useState(defaultFilters);
   const [filters, setFilters] = useState(defaultFilters);
   const [modalType, setModalType] = useState<
     "add" | "view" | "edit" | "update" | "event" | "add-orders" | null
@@ -121,28 +120,6 @@ const Shipments = (props: Props) => {
   const startIndex = (currentPage - 1) * pageSize + 1;
   const endIndex = (currentPage - 1) * pageSize + shipments.length;
 
-  const handleApply = () => {
-    setFilters({
-      ...tempFilters,
-      page: 1,
-    });
-  };
-
-  const handleClear = () => {
-    setTempFilters({
-      ...defaultFilters,
-    });
-
-    setFilters({
-      ...defaultFilters,
-    });
-  };
-
-  const handleFilter = (value: string) => {
-    setQuery(value);
-    // setCurrentPage(1);
-  };
-
   // Permissions
   const canView = useCanView("shipments");
   const canUpdate = useCanUpdate("shipments");
@@ -167,20 +144,15 @@ const Shipments = (props: Props) => {
         )}
       </div>
 
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
+      </div>
+
       <Table
         aria-label="Shipments' Table"
-        filterable
-        onFilter={handleFilter}
-        // pageSize={rowsPerPage}
-        // onPageSizeChange={handlePageSizeChange}
-        title="Shipments Table"
-        filter_placeholder="Narrow this page by tracking number or carrier..."
-        customFilter={
-          <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
-            <RiFilterLine />
-            Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
-          </Button>
-        }
       >
         <TableHeader>
           <TableRow>

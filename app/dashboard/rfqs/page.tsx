@@ -2,8 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActionDropdown, Button } from "@/components/ui";
-import { TablePagination } from "@/components/ui/table/TableWrapper";
+import { ActionDropdown, Button, Input } from "@/components/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TablePagination,
+  TableRow,
+} from "@/components/ui/table/TableWrapper";
+import FilterDrawer from "@/components/ui/filter_drawer";
 import { useGetAdminRfqs, useGetAdminRfqSummary } from "@/api/rfqs";
 import type { RfqWorkflowState } from "@/types/types";
 import {
@@ -17,10 +26,11 @@ import {
   rfqStatusLabel,
   rfqWorkflow,
 } from "@/lib/rfq-display";
-import { RiCloseLine, RiEdit2Line, RiEye2Line, RiFilterLine } from "react-icons/ri";
+import { RiEdit2Line, RiEye2Line, RiFilterLine } from "react-icons/ri";
 import MyModal from "@/components/dashboard/Modal";
 import EditRfq from "@/components/rfqs/EditRfq";
-import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
+import { useCanUpdate, useCanView } from "@/hooks/use-can";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
 
 const WORKFLOW_OPTIONS: RfqWorkflowState[] = [
   "PENDING",
@@ -33,39 +43,61 @@ const WORKFLOW_OPTIONS: RfqWorkflowState[] = [
   "CANCELLED",
 ];
 
-type DraftFilters = {
+// Label is for people, value is what the API receives.
+const WORKFLOW_SELECT_OPTIONS = WORKFLOW_OPTIONS.map((s) => ({
+  label: s.replace(/_/g, " "),
+  value: s,
+}));
+
+type RfqDrawerFilters = {
   workflow: RfqWorkflowState | "";
   search: string;
   fromDate: string;
   toDate: string;
 };
 
-const defaultDraft: DraftFilters = {
+// Keep this at module level: the hook's reset() depends on its identity.
+const defaultFilters: RfqDrawerFilters = {
   workflow: "",
   search: "",
   fromDate: "",
   toDate: "",
 };
 
+const countActive = (f: RfqDrawerFilters) =>
+  Object.values(f).filter((v) => v.trim() !== "").length;
+
 /** KPI + table shell from `Quotations/Lists.tsx`, wired to admin RFQ APIs */
 export default function RfqsPage() {
   const router = useRouter();
-  const [draft, setDraft] = useState<DraftFilters>(defaultDraft);
-  const [applied, setApplied] = useState<DraftFilters>(defaultDraft);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [editRfqId, setEditRfqId] = useState<number | null>(null);
+
+  // Filters
+  const {
+    applied,
+    draft,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange,
+  } = useDraftFilters(defaultFilters);
 
   const queryParams = useMemo(
     () => ({
       ...(applied.workflow ? { workflow: applied.workflow } : {}),
       ...(applied.search.trim() ? { search: applied.search.trim() } : {}),
-      ...(applied.fromDate ? { fromDate: `${applied.fromDate}T00:00:00.000Z` } : {}),
+      ...(applied.fromDate
+        ? { fromDate: `${applied.fromDate}T00:00:00.000Z` }
+        : {}),
       ...(applied.toDate ? { toDate: `${applied.toDate}T23:59:59.999Z` } : {}),
       page,
       limit,
     }),
-    [applied, page, limit]
+    [applied, page, limit],
   );
 
   const { data: summary, isPending: summaryPending } = useGetAdminRfqSummary();
@@ -76,8 +108,12 @@ export default function RfqsPage() {
   const totalItems = data?.total ?? 0;
   const startIndex = totalItems === 0 ? 0 : (page - 1) * limit + 1;
   const endIndex = Math.min(page * limit, totalItems);
-  const isFiltered =
-    !!applied.workflow || !!applied.search.trim() || !!applied.fromDate || !!applied.toDate;
+  const activeFilters = countActive(applied);
+
+  const handlePageSizeChange = (size: number) => {
+    setLimit(size);
+    setPage(1);
+  };
 
   // Permissions
   const canView = useCanView("rfq");
@@ -146,70 +182,6 @@ export default function RfqsPage() {
             </p>
           )}
 
-          <div className="mb-4 rounded-xl border border-(--table-border) bg-(--card) p-4 shadow-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <select
-                value={draft.workflow}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    workflow: e.target.value as RfqWorkflowState | "",
-                  }))
-                }
-                className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm text-(--text)"
-              >
-                <option value="">All workflow states</option>
-                {WORKFLOW_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                value={draft.fromDate}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, fromDate: e.target.value }))
-                }
-                className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm text-(--text)"
-              />
-              <input
-                type="date"
-                value={draft.toDate}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, toDate: e.target.value }))
-                }
-                className="px-3 py-2 rounded-lg border border-(--table-border) bg-(--background) text-sm text-(--text)"
-              />
-              <div className="flex justify-end items-end gap-2 mt-3">
-                {isFiltered && (
-                  <Button
-                    onClick={() => {
-                      setDraft(defaultDraft);
-                      setApplied(defaultDraft);
-                      setPage(1);
-                    }}
-                    className="py-2! px-4! rounded-lg! bg-(--card)! text-(--text)! border border-(--table-border)"
-                  >
-                    <RiCloseLine />
-                    Clear
-                  </Button>
-                )}
-                <Button
-                  primary
-                  onClick={() => {
-                    setApplied(draft);
-                    setPage(1);
-                  }}
-                  className="py-2! px-4! rounded-lg! flex items-center gap-1"
-                >
-                  <RiFilterLine />
-                  Apply Filters
-                </Button>
-              </div>
-            </div>
-          </div>
-
           {isError && (
             <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 p-4 text-sm">
               {(
@@ -219,215 +191,169 @@ export default function RfqsPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-(--table-border) bg-(--card) shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-(--table-border)">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-                <h3 className="text-lg font-semibold text-(--text)">
-                  All RFQs
-                </h3>
-                <div className="relative w-full sm:w-64">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg
-                      className="w-5 h-5 text-(--muted)"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                      />
-                    </svg>
-                  </div>
-                  <input
-                    className="block w-full pl-10 pr-3 py-2 border border-(--table-border) rounded-lg leading-5 bg-(--background) text-(--text) placeholder:text-(--muted) focus:outline-none focus:ring-1 focus:ring-(--primary) focus:border-(--primary) sm:text-sm"
-                    placeholder="Search by ID, Client, or Date"
-                    type="text"
-                    value={draft.search}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, search: e.target.value }))
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        setApplied(draft);
-                        setPage(1);
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-(--table-border)">
-                <thead className="bg-(--elevated)">
-                  <tr>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      RFQ ID
-                    </th>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Client Name
-                    </th>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Submission Date
-                    </th>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Status
-                    </th>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Lines
-                    </th>
-                    <th
-                      className="px-6 py-3 text-left text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Quoted
-                    </th>
-                    <th
-                      className="px-6 py-3 text-right text-xs font-medium text-(--muted) uppercase tracking-wider"
-                      scope="col"
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-(--card) divide-y divide-(--table-border)">
-                  {isPending && !data ? (
-                    <tr>
-                      <td
-                        colSpan={7}
-                        className="px-6 py-12 text-center text-(--muted)"
-                      >
-                        Loading…
-                      </td>
-                    </tr>
-                  ) : rows.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={7}
-                        className="px-6 py-12 text-center text-(--muted)"
-                      >
-                        No RFQ orders for this filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    rows.map((row) => {
-                      const contact = rfqContact(row);
-                      const wf = rfqWorkflow(row);
-                      const lineCount = rfqProductLineCount(row);
-                      return (
-                        <tr
-                          key={row.id}
-                          className="hover:bg-(--elevatedHover) transition-colors"
-                        >
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-mono font-medium text-(--text)">
-                            {rfqDisplayId(row)}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-(--medium-grey)">
-                            {contact.name}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-(--muted)">
-                            {new Date(
-                              fmtRfqSubmissionDate(row.createdAt),
-                            ).toDateString()}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium lowercase ${
-                                RFQ_WORKFLOW_CLASS[wf] ??
-                                "bg-(--elevated) text-(--text) border border-(--table-border)"
-                              }`}
-                            >
-                              {rfqStatusLabel(row)}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-(--medium-grey) tabular-nums">
-                            {lineCount}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-(--medium-grey)">
-                            {row.quotedAmount != null
-                              ? fmtRfqMoney(row.quotedAmount, rfqCurrency(row))
-                              : "—"}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <ActionDropdown
-                              actions={[
-                                ...(canView ? [
-                                  {
-                                    label: "View",
-                                    icon: <RiEye2Line />,
-                                    onClick: () => router.push(`/dashboard/rfqs/detail?id=${row.id}`),
-                                    primary: true,
-                                  },
-                                ] : []),
-                                ...(canUpdate ? [
-                                  {
-                                    label: "Edit",
-                                    icon: <RiEdit2Line />,
-                                    onClick: () => setEditRfqId(row.id),
-                                  },
-                                ] : [])
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="border-t border-(--table-border) px-4 py-2 flex flex-wrap items-center justify-between gap-3 bg-(--table-border)">
-              <div className="flex items-center gap-2 text-sm text-(--muted)">
-                <span>Rows per page</span>
-                <select
-                  value={limit}
-                  onChange={(e) => {
-                    setLimit(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="rounded-md border border-(--table-border) bg-(--background) px-2 py-1 text-sm text-(--text)"
-                >
-                  {[10, 20, 50, 100].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <TablePagination
-                page={page}
-                totalPages={totalPages}
-                onPageChange={setPage}
-                startIndex={startIndex}
-                endIndex={endIndex}
-                totalItems={totalItems}
-                itemLabel="rfq orders"
-              />
-            </div>
+          <div className="flex justify-self-end mb-4">
+            <Button
+              onClick={openDrawer}
+              className="py-2! px-4! rounded-lg! gap-1!"
+            >
+              <RiFilterLine />
+              Filters{activeFilters > 0 && ` (${activeFilters})`}
+            </Button>
           </div>
+
+          <Table aria-label="RFQ orders">
+            <TableHeader>
+              <TableRow>
+                <TableColumn>RFQ ID</TableColumn>
+                <TableColumn>Client Name</TableColumn>
+                <TableColumn>Submission Date</TableColumn>
+                <TableColumn>Status</TableColumn>
+                <TableColumn>Lines</TableColumn>
+                <TableColumn>Quoted</TableColumn>
+                <TableColumn className="text-right">Actions</TableColumn>
+              </TableRow>
+            </TableHeader>
+            <TableBody
+              isLoading={isPending && !data}
+              emptyContent={
+                <p className="py-10 text-(--muted)">
+                  {activeFilters > 0
+                    ? "No RFQ orders match these filters."
+                    : "No RFQ orders yet."}
+                </p>
+              }
+            >
+              {rows.map((row) => {
+                const contact = rfqContact(row);
+                const wf = rfqWorkflow(row);
+                const lineCount = rfqProductLineCount(row);
+                return (
+                  <TableRow key={row.id} className="bg-(--card)">
+                    <TableCell className="whitespace-nowrap text-sm font-mono font-medium text-(--text)">
+                      {rfqDisplayId(row)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-(--medium-grey)">
+                      {contact.name}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-(--muted)">
+                      {new Date(
+                        fmtRfqSubmissionDate(row.createdAt),
+                      ).toDateString()}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium lowercase ${
+                          RFQ_WORKFLOW_CLASS[wf] ??
+                          "bg-(--elevated) text-(--text) border border-(--table-border)"
+                        }`}
+                      >
+                        {rfqStatusLabel(row)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-(--medium-grey) tabular-nums">
+                      {lineCount}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-(--medium-grey)">
+                      {row.quotedAmount != null
+                        ? fmtRfqMoney(row.quotedAmount, rfqCurrency(row))
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right text-sm font-medium">
+                      <ActionDropdown
+                        actions={[
+                          ...(canView
+                            ? [
+                                {
+                                  label: "View",
+                                  icon: <RiEye2Line />,
+                                  onClick: () =>
+                                    router.push(
+                                      `/dashboard/rfqs/detail?id=${row.id}`,
+                                    ),
+                                  primary: true,
+                                },
+                              ]
+                            : []),
+                          ...(canUpdate
+                            ? [
+                                {
+                                  label: "Edit",
+                                  icon: <RiEdit2Line />,
+                                  onClick: () => setEditRfqId(row.id),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+
+          <TablePagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            startIndex={startIndex}
+            endIndex={endIndex}
+            totalItems={totalItems}
+            itemLabel="rfq orders"
+            pageSize={limit}
+            pageSizeOptions={[10, 20, 50, 100]}
+            onPageSizeChange={handlePageSizeChange}
+          />
         </div>
       </main>
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={() => {
+          apply();
+          setPage(1);
+        }}
+        onReset={() => {
+          reset();
+          setPage(1);
+        }}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="input"
+          name="search"
+          value={draft.search}
+          handler={handleChange}
+          tag="Search"
+          placeholder="Search by ID, client or date"
+        />
+        <Input
+          element="select"
+          name="workflow"
+          value={draft.workflow}
+          handler={handleChange}
+          tag="Status"
+          selectOptions={WORKFLOW_SELECT_OPTIONS}
+          placeholder="All workflow states"
+        />
+        <Input
+          element="input"
+          input_type="date"
+          name="fromDate"
+          value={draft.fromDate}
+          handler={handleChange}
+          tag="From date"
+        />
+        <Input
+          element="input"
+          input_type="date"
+          name="toDate"
+          value={draft.toDate}
+          handler={handleChange}
+          tag="To date"
+        />
+      </FilterDrawer>
 
       {editRfqId && (
         <MyModal

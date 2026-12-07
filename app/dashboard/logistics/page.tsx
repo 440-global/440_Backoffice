@@ -16,20 +16,32 @@ import { LuSearchX } from "react-icons/lu";
 import MyModal from "@/components/dashboard/Modal";
 import { cn } from "@/components/ui/utils";
 import { useGetLogisticRequests } from "@/api/logistics";
-import { logisticStatusPillClass, paymentOptionPillClass, servicePaymentStatusPillClass } from "@/lib/order-badges";
+import {
+  logisticStatusPillClass,
+  paymentOptionPillClass,
+  servicePaymentStatusPillClass,
+} from "@/lib/order-badges";
 import ViewLogisticOrder from "@/components/logistics/ViewLogisticOrder";
 import UpdateLogisticOrder from "@/components/logistics/UpdateLogisticOrder";
-import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
+import {
+  useCanCreate,
+  useCanDelete,
+  useCanManage,
+  useCanUpdate,
+  useCanView,
+} from "@/hooks/use-can";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
+import FilterDrawer from "@/components/ui/filter_drawer";
 
 type Props = {};
 
-const defaultFilters: ServiceRequestFilters = {
+type ServiceDrawerFilters = Omit<ServiceRequestFilters, "page" | "limit">;
+
+const defaultFilters: ServiceDrawerFilters = {
   serviceType: "logistics",
   paymentOption: null,
   paymentStatus: null,
   status: null,
-  page: 1,
-  limit: 10,
 };
 
 const PAYMENT_OPTIONS = [
@@ -58,24 +70,41 @@ const STATUS_OPTIONS = [
 ];
 
 const LogisticsPage = (props: Props) => {
-  const [filters, setFilters] = useState<ServiceRequestFilters>(defaultFilters);
-  const [tempFilters, setTempFilters] =
-    useState<ServiceRequestFilters>(defaultFilters);
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange,
+  } = useDraftFilters(defaultFilters);
+
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+
+  const queryParams = useMemo<ServiceRequestFilters>(
+    () => ({ ...applied, page, limit }),
+    [applied, page, limit],
+  );
 
   const {
     data: logisticData,
     isPending,
     error,
-  } = useGetLogisticRequests(filters);
+  } = useGetLogisticRequests(queryParams);
 
   const [currentID, setCurrentID] = useState<string | null>(null);
-  const [modalType, setModalType] = useState<"view" | "edit" | "update" | null>(null);
+  const [modalType, setModalType] = useState<"view" | "edit" | "update" | null>(
+    null,
+  );
 
   const fetchedData = logisticData?.rows ?? [];
   const totalPages = logisticData?.totalPages;
-  const page = logisticData?.page;
   const totalItems = logisticData?.total;
-  const limit = logisticData?.limit;
 
   const [query, setQuery] = useState("");
 
@@ -102,13 +131,12 @@ const LogisticsPage = (props: Props) => {
 
   const paginatedData = filteredData;
 
-  const handleApply = () => {
-    setFilters(tempFilters);
-  };
-
   // Permissions
-  const canView = useCanView("travel");
-  const canUpdate = useCanUpdate("travel");
+  const canView = useCanView("services");
+  const canUpdate = useCanUpdate("services");
+
+  const countActive = (f: ServiceDrawerFilters) =>
+    Object.values(f).filter(Boolean).length;
 
   return (
     <>
@@ -118,87 +146,18 @@ const LogisticsPage = (props: Props) => {
         </div>
       </div>
 
-      {/* Filters */}
-      <Card className="shadow-none! border border-(--table-border) mb-4 p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2">
-          <Input
-            element="select"
-            input_type="text"
-            value={tempFilters.paymentOption!}
-            name="paymentOption"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                paymentOption: e.target.value,
-              }))
-            }
-            tag="Payment Options"
-            placeholder="Select payment option"
-            genStyle="my-0! mt-3!"
-            selectOptions={PAYMENT_OPTIONS}
-          />
-          <Input
-            element="select"
-            input_type="text"
-            value={tempFilters.paymentStatus!}
-            name="paymentStatus"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                paymentStatus: e.target.value,
-              }))
-            }
-            tag="Payment Status"
-            placeholder="Select payment status"
-            genStyle="my-0! mt-3!"
-            selectOptions={PAYMENT_STATUS_OPTIONS}
-          />
-          <Input
-            element="select"
-            input_type="text"
-            value={tempFilters.status!}
-            name="status"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                status: e.target.value,
-              }))
-            }
-            tag="Status"
-            placeholder="Select status"
-            genStyle="my-0! mt-3!"
-            selectOptions={STATUS_OPTIONS}
-          />
-
-          <div className="flex flex-wrap gap-2 justify-end items-end">
-            <Button
-              primary
-              onClick={handleApply}
-              className="flex items-center gap-1 py-2! px-4! rounded-lg!"
-            >
-              <RiFilterLine />
-              Apply filters
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
+      </div>
 
       {/* Table */}
       <Table
         aria-label="Admin verifications"
         // pageSize={limit}
         pageSizeOptions={[10, 20, 50, 100]}
-        title="Logistic Requests"
-        customFilter={
-          <Input
-            element="input"
-            name="query"
-            value={query}
-            handler={(e) => setQuery(e.target.value)}
-            placeholder="Search name, phone or ID"
-            genStyle="my-0!"
-          />
-        }
       >
         <TableHeader>
           <TableRow>
@@ -274,24 +233,28 @@ const LogisticsPage = (props: Props) => {
               <TableCell>
                 <ActionDropdown
                   actions={[
-                    ...(canView ? [
-                      {
-                        label: "View",
-                        onClick: () => {
-                          setCurrentID(log.id);
-                          setModalType("view");
-                        },
-                      },
-                    ] : []),
-                    ...(canUpdate ? [
-                      {
-                        label: "Update Status",
-                        onClick: () => {
-                          setCurrentID(log.id);
-                          setModalType("update");
-                        },
-                      },
-                    ] : [])
+                    ...(canView
+                      ? [
+                          {
+                            label: "View",
+                            onClick: () => {
+                              setCurrentID(log.id);
+                              setModalType("view");
+                            },
+                          },
+                        ]
+                      : []),
+                    ...(canUpdate
+                      ? [
+                          {
+                            label: "Update Status",
+                            onClick: () => {
+                              setCurrentID(log.id);
+                              setModalType("update");
+                            },
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               </TableCell>
@@ -303,12 +266,55 @@ const LogisticsPage = (props: Props) => {
       <TablePagination
         page={page!}
         totalPages={totalPages!}
-        onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+        onPageChange={setPage}
         startIndex={startIndex}
         endIndex={endIndex}
         totalItems={totalItems}
         itemLabel="verifications"
       />
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={() => {
+          apply();
+        }}
+        onReset={() => {
+          reset();
+        }}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="select"
+          input_type="text"
+          value={draft.paymentOption!}
+          name="paymentOption"
+          handler={handleChange}
+          tag="Payment Options"
+          placeholder="Select payment option"
+          selectOptions={PAYMENT_OPTIONS}
+        />
+        <Input
+          element="select"
+          input_type="text"
+          value={draft.paymentStatus!}
+          name="paymentStatus"
+          handler={handleChange}
+          tag="Payment Status"
+          placeholder="Select payment status"
+          selectOptions={PAYMENT_STATUS_OPTIONS}
+        />
+        <Input
+          element="select"
+          input_type="text"
+          value={draft.status!}
+          name="status"
+          handler={handleChange}
+          tag="Status"
+          placeholder="Select status"
+          selectOptions={STATUS_OPTIONS}
+        />
+      </FilterDrawer>
 
       {currentID && modalType === "view" && (
         <MyModal

@@ -102,11 +102,11 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
   const [isFetchSups, setIsFetchSups] = useState(false);
   const [isFetchCats, setIsFetchCats] = useState(false);
 
-
   const { data: suppliers } = useGetSuppliers({ enabled: isFetchSups });
   const { data: cats } = useGetCategories({ enabled: isFetchCats });
   const { data: subCats } = useGetSubCategory(Number(general.categoryId));
   const { data: productTypes } = useGetProductTypes(Number(general.subCategoryId));
+
   const create = useCreateProduct();
   const createTelegram = useCreateTelegramProduct();
   const submitting = create.isPending || createTelegram.isPending;

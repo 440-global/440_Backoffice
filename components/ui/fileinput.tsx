@@ -208,7 +208,7 @@ const FileUpload = ({
       {/* DROP ZONE */}
       <div
         className={`border-2 border-dashed rounded-lg p-6 text-slate-500 text-center cursor-pointer
-          ${dragging ? "border-black bg-gray-100" : "border-gray-300"} hover:border-(--primary) hover:text-(--primary)`}
+          ${dragging ? "border-black bg-gray-100" : "border-(--table-border)"} hover:border-(--primary) hover:text-(--primary)`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
