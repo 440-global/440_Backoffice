@@ -2244,6 +2244,35 @@ export type RateHistory = {
   updatedAt: string;
 };
 
+/** A direct currency pair (backend /admin/rates/pairs). 1 base = rate quote, markup included. */
+export type FxPair = "CNY-NGN";
+
+export type PairRate = {
+  pair: FxPair;
+  base: string;
+  quote: string;
+  /** null until an admin sets it */
+  rate: number | null;
+  effectiveAt: string | null;
+  adminId: number | null;
+  note: string | null;
+};
+
+export type PairRateHistory = {
+  id: number;
+  baseCurrency: string;
+  quoteCurrency: string;
+  rate: number;
+  adminId: number | null;
+  note: string | null;
+  effectiveAt: string;
+};
+
+/** Which rate a row of the Exchange rates page edits: a catalog currency or a currency pair. */
+export type RateTarget =
+  | { kind: "currency"; id: number }
+  | { kind: "pair"; pair: FxPair };
+
 export type SingleLogisticsRate = {
   method: "SEA" | "AIR";
   currency: string;

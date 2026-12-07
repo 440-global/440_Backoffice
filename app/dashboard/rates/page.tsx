@@ -1,7 +1,7 @@
 "use client";
 import React, { useMemo, useState } from "react";
 import { RiAddFill } from "react-icons/ri";
-import { ActionDropdown, Badge, Button, Card, Dropdown } from "@/components/ui";
+import { ActionDropdown, Badge, Button } from "@/components/ui";
 import {
   Table,
   TableBody,
@@ -11,53 +11,83 @@ import {
   TablePagination,
   TableRow,
 } from "@/components/ui/table/TableWrapper";
-import { useGetRates } from "@/api/rates";
-import { SingleRate } from "@/types/types";
+import { useGetPairRates, useGetRates } from "@/api/rates";
+import { PairRate, RateTarget, SingleRate } from "@/types/types";
 import { TbBoxOff } from "react-icons/tb";
 import MyModal from "@/components/dashboard/Modal";
 import CurrencyHistory from "@/components/rates/CurrencyHistory";
 import EditRate from "@/components/rates/EditRate";
-import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
 
 type Props = {};
 
+/** One table row: a catalog currency or a direct currency pair (e.g. the CNY-NGN wallet rate). */
+type RateRow = {
+  key: string;
+  id: string;
+  name: string;
+  shortName: string;
+  symbol: string;
+  rateLabel: string;
+  rate: number | null;
+  target: RateTarget;
+};
+
+const PAIR_LABELS: Record<string, { name: string; symbol: string }> = {
+  "CNY-NGN": { name: "Wallet conversion (CNY → NGN)", symbol: "¥ → ₦" },
+};
+
+function pairRow(p: PairRate): RateRow {
+  const label = PAIR_LABELS[p.pair] ?? { name: `${p.base} → ${p.quote}`, symbol: "" };
+  return {
+    key: `pair:${p.pair}`,
+    id: "—",
+    name: label.name,
+    shortName: p.pair,
+    symbol: label.symbol,
+    rateLabel: p.rate == null ? "Not set" : `1 ${p.base} = ${p.quote === "NGN" ? "₦" : `${p.quote} `}${p.rate}`,
+    rate: p.rate,
+    target: { kind: "pair", pair: p.pair },
+  };
+}
+
+function currencyRow(c: SingleRate): RateRow {
+  return {
+    key: `currency:${c.id}`,
+    id: String(c.id),
+    name: c.Name,
+    shortName: c.Short_Name,
+    symbol: c.Symbol,
+    rateLabel: String(c.Rate),
+    rate: Number(c.Rate),
+    target: { kind: "currency", id: c.id },
+  };
+}
+
 const Rates = (props: Props) => {
-  const { data: rates, isPending, error } = useGetRates();
+  const { data: rates, isPending } = useGetRates();
+  const { data: pairs, isPending: pairsPending } = useGetPairRates();
 
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   const [modalType, setModalType] = useState<"view" | "edit" | "add" | null>(
     null,
   );
-  const [selectedCurrencyID, setSelectedCurrencyID] = useState<number | null>(null);
+  const [selected, setSelected] = useState<RateRow | null>(null);
   const [query, setQuery] = useState("");
 
-  const filteredData: SingleRate[] = useMemo(() => {
-    if (!rates) return [];
+  const filteredData: RateRow[] = useMemo(() => {
+    // Pairs first (they price the wallet conversion), then currencies, newest first.
+    const currencies = [...(rates ?? [])].sort((a, b) => b.id - a.id).map(currencyRow);
+    const all = [...(pairs ?? []).map(pairRow), ...currencies];
 
-    type Row = (typeof rates)[number];
-
-    const searchableKeys = (
-      Object.keys(rates[0] ?? {}) as (keyof Row)[]
-    ).filter((key) => typeof rates[0]?.[key] === "string");
-
-    const result = !query
-      ? rates
-      : rates.filter((row: Row) =>
-          searchableKeys.some((key) =>
-            String(row[key]).toLowerCase().includes(query.toLowerCase()),
-          ),
-        );
-
-    return [...result].sort((a, b) => {
-      // numeric ids
-      if (typeof b.id === "number" && typeof a.id === "number") {
-        return b.id - a.id;
-      }
-      // string ids
-      return String(b.id).localeCompare(String(a.id));
-    });
-  }, [query, rates]);
+    if (!query) return all;
+    const q = query.toLowerCase();
+    return all.filter((row) =>
+      [row.id, row.name, row.shortName, row.symbol, row.rateLabel].some((v) =>
+        v.toLowerCase().includes(q),
+      ),
+    );
+  }, [query, rates, pairs]);
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
@@ -76,28 +106,24 @@ const Rates = (props: Props) => {
     setCurrentPage(1);
   };
 
-  // Permissions
-  const canView = useCanView("rates");
-  const canUpdate = useCanUpdate("rates");
-  const canCreate = useCanCreate("rates");
+  const close = () => {
+    setSelected(null);
+    setModalType(null);
+  };
 
   return (
     <>
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-2xl font-bold">Exchange rates</h3>
-        {
-          canCreate && (
-            <Button
-              primary
-              className="flex items-center gap-1"
-              onClick={() => setModalType("add")}
-              // disabled={!supplierId}
-            >
-              <RiAddFill className="font-bold" />
-              Add Currency
-            </Button>
-          )
-        }
+        <Button
+          primary
+          className="flex items-center gap-1"
+          onClick={() => setModalType("add")}
+          // disabled={!supplierId}
+        >
+          <RiAddFill className="font-bold" />
+          Add Currency
+        </Button>
       </div>
 
       <Table
@@ -119,7 +145,7 @@ const Rates = (props: Props) => {
           </TableRow>
         </TableHeader>
         <TableBody
-          isLoading={isPending}
+          isLoading={isPending || pairsPending}
           emptyContent={
             <div className="min-h-75 flex justify-center items-center flex-col gap-4 text-center">
               <TbBoxOff size={48} className="text-(--primary)" />
@@ -130,40 +156,41 @@ const Rates = (props: Props) => {
             </div>
           }
         >
-          {paginatedData.map((rate, index) => (
-            <TableRow className="bg-(--card)" key={index}>
-              <TableCell>{rate.id}</TableCell>
-              <TableCell>{rate.Name}</TableCell>
-              <TableCell>{rate.Short_Name}</TableCell>
-              <TableCell>{rate.Symbol}</TableCell>
-              <TableCell>{rate.Rate}</TableCell>
+          {paginatedData.map((row) => (
+            <TableRow className="bg-(--card)" key={row.key}>
+              <TableCell>{row.id}</TableCell>
+              <TableCell>
+                <span className="flex items-center gap-2">
+                  {row.name}
+                  {row.target.kind === "pair" && <Badge variant="primary">Wallet</Badge>}
+                </span>
+              </TableCell>
+              <TableCell>{row.shortName}</TableCell>
+              <TableCell>{row.symbol}</TableCell>
+              <TableCell>
+                {row.target.kind === "pair" && row.rate == null ? (
+                  <Badge variant="warning">Not set</Badge>
+                ) : (
+                  row.rateLabel
+                )}
+              </TableCell>
               <TableCell>
                 <ActionDropdown
                   actions={[
-                    ...(canView ? [
-                      {
-                        label: "View History",
-                        onClick: () => {
-                          setSelectedCurrencyID(rate.id);
-                          setModalType("view");
-                        },
+                    {
+                      label: "View History",
+                      onClick: () => {
+                        setSelected(row);
+                        setModalType("view");
                       },
-                    ] : []),
-                    ...(canUpdate ? [
-                      {
-                        label: "Update rate",
-                        onClick: () => {
-                          setSelectedCurrencyID(rate.id);
-                          setModalType("edit");
-                        },
+                    },
+                    {
+                      label: row.target.kind === "pair" && row.rate == null ? "Set rate" : "Update rate",
+                      onClick: () => {
+                        setSelected(row);
+                        setModalType("edit");
                       },
-                    ] : [])
-                    // {
-                    //   label: "View products",
-                    //   onClick: () => {
-
-                    //   },
-                    // },
+                    },
                   ]}
                 />
               </TableCell>
@@ -178,28 +205,29 @@ const Rates = (props: Props) => {
         startIndex={startIndex + 1}
         endIndex={endIndex}
         totalItems={filteredData.length}
-        itemLabel="currencies"
+        itemLabel="rates"
       />
 
-      {selectedCurrencyID && modalType == "view" && (
+      {selected && modalType == "view" && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedCurrencyID(null)}
-          title="View Exchange History"
+          onClose={close}
+          title={selected.target.kind === "pair" ? `${selected.name}: history` : "View Exchange History"}
         >
-          <CurrencyHistory currencyId={selectedCurrencyID} />
+          <CurrencyHistory target={selected.target} />
         </MyModal>
       )}
 
-      {selectedCurrencyID && modalType == "edit" && (
+      {selected && modalType == "edit" && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedCurrencyID(null)}
-          title="Update Rate"
+          onClose={close}
+          title={selected.target.kind === "pair" ? `Set ${selected.name} rate` : "Update Rate"}
         >
           <EditRate
-            currencyId={selectedCurrencyID}
-            onSuccess={() => setSelectedCurrencyID(null)}
+            target={selected.target}
+            currentRate={selected.rate}
+            onSuccess={close}
           />
         </MyModal>
       )}
