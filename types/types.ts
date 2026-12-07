@@ -1874,12 +1874,6 @@ export type EditShipmentPayload = {
   notify?: boolean;
 };
 
-export type UpdateShipmentPayload = {
-  status: ShipmentStatus;
-  expectedVersion: number;
-  note?: string;
-};
-
 /** At least one of stage, eta or title is required. */
 export type AddShipmentEventPayload = {
   stage?: ShipmentStage;
