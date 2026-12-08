@@ -79,7 +79,7 @@ function Dropdown<T extends string | number>({
         aria-invalid={!!error}
         aria-describedby={describedBy}
         className={cn(
-          "w-full bg-(--card) border border-slate-200 p-3 rounded-md flex justify-between items-center text-left focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full bg-(--card) border border-(--table-border) p-3 rounded-md flex justify-between items-center text-left focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
           error && "border-red-400 focus:outline-red-400",
           className,
         )}

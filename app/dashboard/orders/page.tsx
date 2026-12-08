@@ -240,6 +240,13 @@ export default function OrdersPage() {
         </Card>
       </div>
 
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
+      </div>
+
       <Table
         aria-label="Admin orders"
         pageSize={limit}
@@ -248,20 +255,11 @@ export default function OrdersPage() {
           setLimit(s);
           setPage(1);
         }}
-        title="Orders"
-        customFilter={
-          <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
-            <RiFilterLine />
-            Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
-          </Button>
-        }
       >
         <TableHeader>
           <TableRow>
             <TableColumn>ID</TableColumn>
-            <TableColumn>Checkout ID</TableColumn>
             <TableColumn>Customer</TableColumn>
-            <TableColumn>Bale</TableColumn>
             <TableColumn>Total</TableColumn>
             <TableColumn>Paid</TableColumn>
             <TableColumn>Order type</TableColumn>
@@ -298,8 +296,6 @@ export default function OrdersPage() {
                   : order.checkoutId != null
                     ? `Checkout ${order.checkoutId}`
                     : "—";
-              const checkoutType =
-                order.checkout?.checkoutType ?? order.checkoutType ?? "—";
               const baleCycle = order.checkout?.baleCycle ?? order.baleCycle;
               const orderType = getOrderType(order);
               return (
@@ -308,23 +304,8 @@ export default function OrdersPage() {
                     #{order.id}
                   </TableCell>
                   <TableCell className="text-sm">
-                    <div>{checkoutLabel}</div>
-                  </TableCell>
-                  <TableCell className="text-sm">
                     <div>{buyer}</div>
                     <div className="text-xs text-(--muted)">{buyerEmail}</div>
-                  </TableCell>
-                  <TableCell className="text-sm text-(--muted)">
-                    {order.baleId != null ? (
-                      <>
-                        #{order.baleId}
-                        {baleCycle != null && baleCycle !== ""
-                          ? ` · ${String(baleCycle)}`
-                          : ""}
-                      </>
-                    ) : (
-                      "—"
-                    )}
                   </TableCell>
                   <TableCell className="font-semibold whitespace-nowrap">
                     {fmt(order.totalAmount)}

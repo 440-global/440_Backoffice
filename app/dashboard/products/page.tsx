@@ -1,6 +1,6 @@
 "use client"
 
-import { useDeleteProduct, useGetAllProducts, useGetProductBySupplier } from '@/api/product'
+import { useDeleteProduct, useGetAllProducts, useGetCategories, useGetProductBySupplier, useGetProductTypes, useGetSubCategory } from '@/api/product'
 import MyModal from '@/components/dashboard/Modal'
 import AddProduct from '@/components/products/AddProduct'
 import EditProduct from '@/components/products/EditProduct'
@@ -11,18 +11,24 @@ import { ActionDropdown, Badge, Button, Card, Dropdown, Input } from '@/componen
 import { useConfirm } from '@/components/ui/confirm'
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper'
 import { useToast } from '@/components/ui/toast/ToastContext'
-import { ProductFilters, SingleProduct } from '@/types/types'
+import { ProductFilters, SingleProduct, SubCategoryDetails, SupplierDetails, TypeDetails } from '@/types/types'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { RiAddFill, RiDeleteBinLine, RiEdit2Line, RiEye2Line, RiGlobalFill, RiMore2Fill, RiStackFill, RiTelegram2Fill } from 'react-icons/ri'
+import { RiAddFill, RiDeleteBinLine, RiEdit2Line, RiEye2Line, RiFilterLine, RiGlobalFill, RiMore2Fill, RiStackFill, RiTelegram2Fill } from 'react-icons/ri'
 import { TbBoxOff } from "react-icons/tb";
 import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can'
+import { useDraftFilters } from '@/hooks/use-draft-filters'
+import { useGetSuppliers } from '@/api/supplier'
+import FilterDrawer from '@/components/ui/filter_drawer'
 
-const defaultFilters: ProductFilters = {
-  page: 1,
-  limit: 20,
+type ProductDrawerFilters = Omit<ProductFilters, "page" | "limit">
+
+const defaultFilters: ProductDrawerFilters = {
   search: '',
+  category: 0,
+  productTypeId: 0,
+  supplierId: 0,
 }
 
 const Products = () => {
@@ -35,43 +41,64 @@ const Products = () => {
     return Number.isFinite(num) && num > 0 ? num : null;
   }, [searchParams]);
 
-  const [filters, setFilters] = useState<ProductFilters>(defaultFilters);
-  const [tempFilters, setTempFilters] = useState<ProductFilters>(defaultFilters);
-  const { mutate: deleteProduct } = useDeleteProduct();
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange
+  } = useDraftFilters(defaultFilters);
 
- const filterBySupplier = supplierId !== null;
-
- // Only fire the "all products" request when we're not filtering by supplier
- const allProductsQuery = useGetAllProducts(filters, !filterBySupplier);
- const bySupplierQuery = useGetProductBySupplier(supplierId);
-
- const activeQuery = filterBySupplier ? bySupplierQuery : allProductsQuery;
-
- const products: SingleProduct[] = useMemo(
-   () => activeQuery.data?.data ?? [],
-   [activeQuery.data],
- );
-
- const total = activeQuery.data?.meta?.total ?? products.length;
- const totalPages = activeQuery.data?.meta?.totalPages;
- const page = activeQuery.data?.meta?.page;
- const limit = activeQuery.data?.meta.limit;
- const isProductsPending = activeQuery.isPending;
-
+  const [isFetchSups, setIsFetchSups] = useState(false);
+  const [isFetchCats, setIsFetchCats] = useState(false);
+  const [selectedSubCatID, setSelectedSubCatID] = useState<number | null>(null);
+  const { data: suppliers } = useGetSuppliers({ enabled: isFetchSups });
+  const { data: cats } = useGetCategories({ enabled: isFetchCats });
+  const { data: subCats } = useGetSubCategory(Number(draft.category));
+  const { data: productTypes } = useGetProductTypes(Number(selectedSubCatID));
   const [selectedProductId, setSelectedProductId] = useState<number | null>(
     null,
   );
   const [modalType, setModalType] = useState<
     "view" | "edit" | "add" | "create-bale" | null
   >(null);
-
   const [statusFilter, setStatusFilter] = useState<"all" | "true" | "false">(
     "all",
   );
-
   const [rowsPerPage, setRowsPerPage] = useState(20);
-  const [currentPage, setCurrentPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+
+  const queryParams = useMemo<ProductFilters>(
+    () => ({ ...applied, page, limit }),
+    [applied, page, limit],
+  );
+
+  const { mutate: deleteProduct } = useDeleteProduct();
+
+  const filterBySupplier = supplierId !== null;
+
+  // Only fire the "all products" request when we're not filtering by supplier
+  const allProductsQuery = useGetAllProducts(queryParams, !filterBySupplier);
+  const bySupplierQuery = useGetProductBySupplier(supplierId);
+
+  const activeQuery = filterBySupplier ? bySupplierQuery : allProductsQuery;
+
+  const products: SingleProduct[] = useMemo(
+    () => activeQuery.data?.data ?? [],
+    [activeQuery.data],
+  );
+
+  const total = activeQuery.data?.meta?.total ?? products.length;
+  const totalPages = activeQuery.data?.meta?.totalPages;
+
+  const isProductsPending = activeQuery.isPending;
 
   const filteredData = useMemo(() => {
     return products
@@ -85,29 +112,13 @@ const Products = () => {
       });
   }, [products, statusFilter, query]);
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: query, page: 1 }));
-    }, 500);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
-
-  const paginatedData = filteredData.slice(startIndex, endIndex);
+  const startIndex = total === 0 ? 0 : (page - 1) * limit + 1;
+  const endIndex = Math.min(page * limit, total);
 
   const handlePageSizeChange = (size: number) => {
-    setRowsPerPage(size);
-    setCurrentPage(1);
-  };
-
-  const handlePageChange = (page: number) => {
-    setFilters((prev) => ({
-      ...prev,
-      page,
-    }));
-  };
+    setLimit(size);
+    setPage(1);
+  }
 
   const truncateText = (str: string, words: number) =>
     str.slice(0, words) + "...";
@@ -130,8 +141,18 @@ const Products = () => {
   const canUpdate = useCanUpdate("products");
   const canCreate = useCanCreate("products");
   const canDelete = useCanDelete("products");
-  const canManage = useCanManage("products");
   const canCreateBale = useCanCreate("bales");
+
+  const countActive = (f: ProductDrawerFilters) =>
+    Object.values(f).filter(Boolean).length;
+
+  const supplierOptions = suppliers?.map((supplier: SupplierDetails) => ({
+    label: supplier.clubCode ? `${supplier.name} (${supplier.clubCode})` : supplier.name,
+    value: String(supplier.id),
+  }));
+  const categoryOptions = cats?.map((cat: SubCategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
+  const subCategoryOptions = subCats?.map((sub: SubCategoryDetails) => ({ label: sub.name, value: String(sub.id) }));
+  const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
 
   return (
     <>
@@ -220,37 +241,18 @@ const Products = () => {
         </Card>
       </div>
 
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
+      </div>
+
       {/* Products Table */}
       <Table
         aria-label="product Table"
         pageSize={rowsPerPage}
         onPageSizeChange={handlePageSizeChange}
-        title="All Products"
-        filter_placeholder="Filter by product name..."
-        customFilter={
-          <div className="flex gap-3 items-center">
-            <div className="flex gap-1 items-center">
-              <p className="font-semibold">Special:</p>
-              <Dropdown
-                value={statusFilter}
-                onChange={(val) => {
-                  setStatusFilter(val as any);
-                  setCurrentPage(1);
-                }}
-                options={["all", "true", "false"]}
-              />
-            </div>
-            <Input
-              name="query"
-              value={query}
-              handler={(e) => setQuery(e.target.value)}
-              element="input"
-              placeholder="Search...."
-              genStyle="my-0!"
-              styling="p-2!"
-            />
-          </div>
-        }
       >
         <TableHeader>
           <TableRow>
@@ -290,7 +292,7 @@ const Products = () => {
             </div>
           }
         >
-          {paginatedData.map((product: any) => (
+          {filteredData.map((product: any) => (
             <TableRow className="bg-(--card)" key={product.id}>
               <TableCell>{product.id}</TableCell>
               <TableCell>
@@ -371,15 +373,83 @@ const Products = () => {
         </TableBody>
       </Table>
       <TablePagination
-        page={page!}
+        page={page}
         totalPages={totalPages!}
-        onPageChange={handlePageChange}
-        startIndex={(filters.page! - 1) * filters.limit! + 1}
-        endIndex={(filters.page! - 1) * filters.limit! + filteredData.length}
+        onPageChange={setPage}
+        startIndex={startIndex}
+        endIndex={endIndex}
         totalItems={total}
         itemLabel="product(s)"
         className="mb-10"
       />
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={apply}
+        onReset={reset}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="input"
+          name="search"
+          value={draft.search!}
+          handler={handleChange}
+          tag="Search"
+          placeholder="Search for product..."
+        />
+        <Input
+          element="select"
+          name="statusFilter"
+          value={statusFilter}
+          handler={(e) => setStatusFilter(e.target.value as "all" | "true" | "false")}
+          tag="Order Status"
+          selectOptions={[
+            { label: "All", value: "all" },
+            { label: "Special", value: "true" },
+            { label: "Not special", value: "false" },
+          ]}
+          placeholder="Select order status"
+        />
+        <Input 
+          element="select" 
+          placeholder="Select a supplier" 
+          tag="Supplier" 
+          name="supplierId" 
+          value={draft.supplierId!} 
+          handler={handleChange} 
+          selectOptions={supplierOptions} 
+          onFocus={() => setIsFetchSups(true)}
+        />
+        <Input 
+          element="select" 
+          placeholder="Select a category" 
+          tag="Category" 
+          name="category" 
+          value={draft.category!} 
+          handler={handleChange} 
+          selectOptions={categoryOptions} 
+          onFocus={() => setIsFetchCats(true)}
+        />
+        <Input 
+          element="select" 
+          placeholder="Select a sub-category" 
+          tag="Sub-category" 
+          name="selectedSubCatID" 
+          value={selectedSubCatID} 
+          handler={e => setSelectedSubCatID(e.target.value)} 
+          selectOptions={subCategoryOptions}
+        />
+        <Input 
+          element="select" 
+          placeholder="Select a product type" 
+          tag="Product type" 
+          name="productTypeId" 
+          value={draft.productTypeId!} 
+          handler={handleChange} 
+          selectOptions={typeOptions}
+        />
+      </FilterDrawer>
 
       {selectedProductId && modalType === "view" && (
         <MyModal

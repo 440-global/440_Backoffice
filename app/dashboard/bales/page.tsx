@@ -1,105 +1,153 @@
-"use client"
+"use client";
 
-import { useGetBales, useRelistBale } from '@/api/bales'
-import ViewBale from '@/components/bales/ViewBale'
-import ViewSubscribers from '@/components/bales/ViewSubscribers'
-import MyModal from '@/components/dashboard/Modal'
-import { SupplierName } from '@/components/suppliers/SupplierName'
-import { ActionDropdown, Badge, Button, Card, Dropdown, Input } from '@/components/ui'
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper'
-import { useConfirm } from '@/components/ui/confirm'
-import EditBale from '@/components/bales/EditBale'
-import { BALE_STATUSES, RELISTABLE_BALE_STATUSES, labelize, type BaleStatus } from '@/lib/enums'
-import { fmtNgn } from '@/lib/format'
-import { BaleFilters, SingleBale } from '@/types/types'
-import React, { useState } from 'react'
-import { RiAddFill, RiArchive2Fill, RiArchiveLine } from 'react-icons/ri'
-import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can'
+import { useGetBales, useRelistBale } from "@/api/bales";
+import ViewBale from "@/components/bales/ViewBale";
+import ViewSubscribers from "@/components/bales/ViewSubscribers";
+import MyModal from "@/components/dashboard/Modal";
+import { SupplierName } from "@/components/suppliers/SupplierName";
+import {
+  ActionDropdown,
+  Badge,
+  Button,
+  Card,
+  Dropdown,
+  Input,
+} from "@/components/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TablePagination,
+  TableRow,
+} from "@/components/ui/table/TableWrapper";
+import { useConfirm } from "@/components/ui/confirm";
+import EditBale from "@/components/bales/EditBale";
+import {
+  BALE_STATUSES,
+  RELISTABLE_BALE_STATUSES,
+  labelize,
+  type BaleStatus,
+} from "@/lib/enums";
+import { fmtNgn } from "@/lib/format";
+import { BaleFilters, SingleBale, SubCategoryDetails } from "@/types/types";
+import React, { useMemo, useState } from "react";
+import { RiAddFill, RiArchive2Fill, RiArchiveLine, RiFilterLine } from "react-icons/ri";
+import {
+  useCanCreate,
+  useCanDelete,
+  useCanManage,
+  useCanUpdate,
+  useCanView,
+} from "@/hooks/use-can";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
+import FilterDrawer from "@/components/ui/filter_drawer";
+import * as Slider from "@radix-ui/react-slider";
+import { useGetCategories } from "@/api/product";
+
+type BaleDrawerFilters = Omit<BaleFilters, "page" | "limit">;
+const MAX_PRICE = 20_000_000; 
+
+const defaultFilters: BaleDrawerFilters = {
+  categories: [],
+  priceRange: { min: 0, max: MAX_PRICE },
+  search: "",
+};
 
 const Bales = () => {
-  const [filters, setFilters] = useState<BaleFilters>({
-    categories: [],
-    priceRange: { min: 0, max: 99999999 },
-    marketLocation: [],
-    page: 1,
-    limit: 10,
-    search: ''
-  });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
 
-  const [tempFilters, setTempFilters] = useState<BaleFilters>({
-    categories: [],
-    priceRange: { min: 0, max: 99999999 },
-    marketLocation: [],
-    page: 1,
-    limit: 10,
-    search: ''
-  });
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange,
+  } = useDraftFilters(defaultFilters);
+
+  const queryParams = useMemo<BaleFilters>(
+    () => ({ ...applied, page, limit }),
+    [applied, page, limit],
+  );
+  const { data: cats } = useGetCategories();
 
   // Fetching the bale data. Search and status are filtered by the server, over every bale.
-  const { data: getBales, isPending: isGetBalesLoading } = useGetBales(filters);
+  const { data: getBales, isPending: isGetBalesLoading } =
+    useGetBales(queryParams);
   const { mutate: relistBale } = useRelistBale();
   const confirm = useConfirm();
 
   const fetchedData: SingleBale[] = getBales?.data ?? [];
   const totalPages = getBales?.meta?.totalPages;
-  const totalItems = getBales?.meta?.total;
+  const total = getBales?.meta?.total;
+
+  const startIndex = total === 0 ? 0 : (page - 1) * limit + 1;
+  const endIndex = Math.min(page * limit, total!);
 
   const [selectedBaleId, setSelectedBaleId] = useState<number | null>(null);
-  const [modalType, setModalType] = useState<'view' | 'edit' | 'view_subscribers' | null>(null);
+  const [modalType, setModalType] = useState<
+    "view" | "edit" | "view_subscribers" | null
+  >(null);
 
   /** A pool whose end date has passed is "expired" to a customer even before the backend marks it so. */
   const isPastEnd = (bale: SingleBale) => new Date(bale.endIn) < new Date();
   const canRelist = (bale: SingleBale) =>
-    RELISTABLE_BALE_STATUSES.includes(bale.status) && (bale.status === 'EXPIRED' || isPastEnd(bale));
-  const shownStatus = (bale: SingleBale): BaleStatus => (bale.status === 'OPEN' && isPastEnd(bale) ? 'EXPIRED' : bale.status);
+    RELISTABLE_BALE_STATUSES.includes(bale.status) &&
+    (bale.status === "EXPIRED" || isPastEnd(bale));
+  const shownStatus = (bale: SingleBale): BaleStatus =>
+    bale.status === "OPEN" && isPastEnd(bale) ? "EXPIRED" : bale.status;
 
   const statusVariant = (status: BaleStatus) =>
-    status === 'OPEN' ? 'success' : status === 'EXPIRED' || status === 'CANCELLED' ? 'danger' : 'primary';
+    status === "OPEN"
+      ? "success"
+      : status === "EXPIRED" || status === "CANCELLED"
+        ? "danger"
+        : "primary";
 
-  const handlePageChange = (page: number) => {
-    setFilters((prev) => ({
-      ...prev,
-      page,
-    }));
-  };
-
-  const handleApply = () => {
-    setFilters({ ...tempFilters, page: 1 });
-  }
-
-  const handleClear = () => {
-    const { search, ...rest } = tempFilters;
-
-    const clearedFilters = {
-      ...rest,
-      page: 1,
-    };
-
-    setTempFilters((prev) => ({ ...prev, search: "" }));
-    setFilters(clearedFilters as BaleFilters);
-  };
-
-  const handlePageSizeChange = (limit: number) => {
-    setFilters((prev) => ({
-      ...prev,
-      limit,
-      page: 1,
-    }));
+  const handlePageSizeChange = (size: number) => {
+    setLimit(size);
+    setPage(1);
   };
 
   function shortenText(str: string, num: number) {
     if (str?.length > num) {
-      return str.slice(0, num) + '...'
+      return str.slice(0, num) + "...";
     } else {
-      return str
+      return str;
     }
   }
 
   // Permissions
   const canView = useCanView("bales");
   const canUpdate = useCanUpdate("bales");
-  const canCreate = useCanCreate("bales");
   const canManage = useCanManage("bales");
+
+  const countActive = (f: BaleDrawerFilters) =>
+    (f.search ? 1 : 0) +
+    ((f.categories?.length ?? 0) > 0 ? 1 : 0) +
+    (f.priceRange &&
+    (f.priceRange.min !== defaultFilters.priceRange!.min ||
+      f.priceRange.max !== defaultFilters.priceRange!.max)
+      ? 1
+      : 0);
+
+  const priceRange = draft.priceRange ?? defaultFilters.priceRange!;
+  const selectedCategories = draft.categories ?? [];
+
+  const toggleCategory = (id: number) =>
+    setField(
+      "categories",
+      selectedCategories.includes(id)
+        ? selectedCategories.filter((c) => c !== id)
+        : [...selectedCategories, id],
+    );
 
   return (
     <>
@@ -124,20 +172,22 @@ const Bales = () => {
             Total Bales
           </h1>
           <p className={`mt-2 text-3xl font-bold tabular-nums`}>
-            {isGetBalesLoading ? "—" : (totalItems ?? 0).toLocaleString()}
+            {isGetBalesLoading ? "—" : (total ?? 0).toLocaleString()}
           </p>
         </Card>
         <Card className={`shadow-none bg-(--elevated) py-6!`}>
           <div className={`p-3 w-fit rounded-xl bg-(--primary)/20 mb-2`}>
             <RiArchiveLine className="text-(--primary)" />
           </div>
-          <h1 className={`text-sm font-medium text-(--muted)`}>Open on this page</h1>
+          <h1 className={`text-sm font-medium text-(--muted)`}>
+            Open on this page
+          </h1>
           <p className={`mt-2 text-3xl font-bold tabular-nums`}>
             {isGetBalesLoading
               ? "—"
-              : (
-                  fetchedData.filter((bale) => shownStatus(bale) === "OPEN").length
-                ).toLocaleString()}
+              : fetchedData
+                  .filter((bale) => shownStatus(bale) === "OPEN")
+                  .length.toLocaleString()}
           </p>
         </Card>
         <Card className={`shadow-none bg-(--elevated) py-6!`}>
@@ -150,69 +200,30 @@ const Bales = () => {
           <p className={`mt-2 text-3xl font-bold tabular-nums`}>
             {isGetBalesLoading
               ? "—"
-              : (
-                  fetchedData.filter((bale) => shownStatus(bale) !== "OPEN").length
-                ).toLocaleString()}
+              : fetchedData
+                  .filter((bale) => shownStatus(bale) !== "OPEN")
+                  .length.toLocaleString()}
           </p>
         </Card>
+      </div>
+
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
       </div>
 
       {/* Bales Table */}
       <Table
         aria-label="Bales Table"
-        pageSize={filters.limit}
+        pageSize={limit}
         onPageSizeChange={handlePageSizeChange}
-        title="All Bales"
-        // filter_placeholder="Filter by name..."
-        customFilter={
-          <div className="flex flex-col md:flex-row gap-2 justify-center items-start md:items-end w-full md:w-fit">
-            <Input
-              element="input"
-              name="search"
-              value={tempFilters.search!}
-              handler={(e) =>
-                setTempFilters((prevData) => ({
-                  ...prevData,
-                  search: e.target.value,
-                }))
-              }
-              placeholder="Search..."
-              genStyle="my-0!"
-              styling="md:w-[200px]"
-            />
-            <div className="w-full">
-              <p className="font-semibold">Status:</p>
-              <Dropdown
-                value={filters.status ?? "ALL"}
-                onChange={(val) => {
-                  const status = val === "ALL" ? undefined : (val as BaleStatus);
-                  setTempFilters((prev) => ({ ...prev, status }));
-                  setFilters((prev) => ({ ...prev, status, page: 1 }));
-                }}
-                options={["ALL", ...BALE_STATUSES]}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleApply}
-                className="bg-(--danger)! text-white"
-                disabled={tempFilters.search == filters.search}
-              >
-                Apply
-              </Button>
-              {tempFilters.search != "" && (
-                <Button onClick={handleClear} primary>
-                  Clear
-                </Button>
-              )}
-            </div>
-          </div>
-        }
       >
         <TableHeader>
           <TableRow>
             <TableColumn>Bale ID</TableColumn>
-            <TableColumn>Product Name</TableColumn>  
+            <TableColumn>Product Name</TableColumn>
             <TableColumn>Image</TableColumn>
             <TableColumn>Total Slots</TableColumn>
             <TableColumn>Filled Slots</TableColumn>
@@ -241,36 +252,42 @@ const Bales = () => {
               <TableCell>{bale?.filledSlot}</TableCell>
               <TableCell>{fmtNgn(bale?.price)}</TableCell>
               <TableCell>
-                <Badge variant={statusVariant(shownStatus(bale))}>{labelize(shownStatus(bale))}</Badge>
+                <Badge variant={statusVariant(shownStatus(bale))}>
+                  {labelize(shownStatus(bale))}
+                </Badge>
               </TableCell>
               <TableCell>
                 <ActionDropdown
                   actions={[
-                    ...(canView ? [
-                      {
-                        label: "View",
-                        onClick: () => {
-                          setSelectedBaleId(bale.id);
-                          setModalType("view");
-                        },
-                      },
-                      {
-                        label: "View Subscribers",
-                        onClick: () => {
-                          setSelectedBaleId(bale.id);
-                          setModalType("view_subscribers");
-                        },
-                      },
-                    ] : []),
-                    ...(canUpdate ? [
-                      {
-                        label: "Edit",
-                        onClick: () => {
-                          setSelectedBaleId(bale.id);
-                          setModalType("edit");
-                        },
-                      },
-                    ] : []),
+                    ...(canView
+                      ? [
+                          {
+                            label: "View",
+                            onClick: () => {
+                              setSelectedBaleId(bale.id);
+                              setModalType("view");
+                            },
+                          },
+                          {
+                            label: "View Subscribers",
+                            onClick: () => {
+                              setSelectedBaleId(bale.id);
+                              setModalType("view_subscribers");
+                            },
+                          },
+                        ]
+                      : []),
+                    ...(canUpdate
+                      ? [
+                          {
+                            label: "Edit",
+                            onClick: () => {
+                              setSelectedBaleId(bale.id);
+                              setModalType("edit");
+                            },
+                          },
+                        ]
+                      : []),
                     // The backend relists only an open or expired pool, and picks the new end date itself.
                     ...(canRelist(bale) && canManage
                       ? [
@@ -297,14 +314,83 @@ const Bales = () => {
       </Table>
 
       <TablePagination
-        page={filters.page ?? 1}
+        page={page}
         totalPages={totalPages ?? 1}
-        totalItems={totalItems}
-        onPageChange={handlePageChange}
-        startIndex={(filters.page! - 1) * filters.limit! + 1}
-        endIndex={(filters.page! - 1) * filters.limit! + fetchedData.length}
+        totalItems={total}
+        onPageChange={setPage}
+        startIndex={startIndex}
+        endIndex={endIndex}
         itemLabel="bale(s)"
       />
+
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={() => {
+          apply();
+          setPage(1);
+        }}
+        onReset={() => {
+          reset();
+          setPage(1);
+        }}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="input"
+          name="search"
+          value={draft.search ?? ""}
+          handler={handleChange}
+          tag="Search"
+          placeholder="Search for product..."
+        />
+
+        <div className="mb-4">
+          <p className="text-sm font-medium mb-2">Categories</p>
+          <div className="flex flex-wrap gap-2">
+            {cats?.map((cat: SubCategoryDetails) => {
+              const active = selectedCategories.includes(cat.id);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => toggleCategory(cat.id)}
+                  className={`rounded-full px-3 py-1 text-sm border ${
+                    active
+                      ? "bg-(--primary) text-white border-(--primary)"
+                      : "bg-(--card) border-(--table-border)"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm font-medium mb-2">Price range</p>
+          <Slider.Root
+            className="relative flex items-center w-full h-5 my-2"
+            value={[priceRange.min, priceRange.max]}
+            min={0}
+            max={MAX_PRICE}
+            step={1000}
+            minStepsBetweenThumbs={1}
+            onValueChange={([min, max]) => setField("priceRange", { min, max })}
+          >
+            <Slider.Track className="relative h-1 w-full bg-gray-300 rounded">
+              <Slider.Range className="absolute h-full bg-(--primary)" />
+            </Slider.Track>
+            <Slider.Thumb aria-label="Minimum price" className="block w-4 h-4 bg-(--primary) rounded-full" />
+            <Slider.Thumb aria-label="Maximum price" className="block w-4 h-4 bg-(--primary) rounded-full" />
+          </Slider.Root>
+          <div className="flex justify-between text-xs text-gray-700 mt-1">
+            <span>&#8358;{priceRange.min.toLocaleString()}</span>
+            <span>&#8358;{priceRange.max.toLocaleString()}</span>
+          </div>
+        </div>
+      </FilterDrawer>
 
       {selectedBaleId && modalType === "view" && (
         <MyModal
@@ -323,7 +409,10 @@ const Bales = () => {
           onXClose={() => setSelectedBaleId(null)}
           title="Edit bale"
         >
-          <EditBale baleId={selectedBaleId} onSuccess={() => setSelectedBaleId(null)} />
+          <EditBale
+            baleId={selectedBaleId}
+            onSuccess={() => setSelectedBaleId(null)}
+          />
         </MyModal>
       )}
 
@@ -338,6 +427,6 @@ const Bales = () => {
       )}
     </>
   );
-}
+};
 
-export default Bales
+export default Bales;

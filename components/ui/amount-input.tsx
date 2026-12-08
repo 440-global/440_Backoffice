@@ -137,7 +137,7 @@ const AmountInput = ({
         aria-invalid={!!error}
         aria-describedby={hasMessage ? messageId : undefined}
         className={cn(
-          "w-full p-3 bg-(--bg-surface) rounded-lg border border-slate-200 focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
+          "w-full p-3 bg-(--bg-surface) rounded-lg border border-(--table-border) focus:border focus:outline-(--primary) disabled:cursor-not-allowed disabled:opacity-50",
           error && "border-red-400 focus:outline-red-400",
           styling,
         )}
