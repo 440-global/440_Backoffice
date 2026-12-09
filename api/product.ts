@@ -46,7 +46,8 @@ export const useAddCategory = () => {
 
 export const useUpdateCategory = (id: number) => {
   return useMutation({
-    mutationFn: (body: AddCategoryForm[]) => {
+    // PUT /admin/category/:id takes one object (only the fields that change).
+    mutationFn: (body: Partial<Pick<AddCategoryForm, "name" | "priority" | "description">>) => {
       return http.put(`/admin/category/${id}`, body);
     }
   });

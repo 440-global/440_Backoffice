@@ -4,17 +4,26 @@ import { FormEvent, useState } from "react"
 import { Button, FileUpload, Input } from "../../ui"
 import { useAddCategory } from "@/api/product"
 import { useToast } from "@/components/ui/toast/ToastContext"
+import { useQueryClient } from "@tanstack/react-query"
+import { getApiError } from "@/lib/api-error"
 
-const AddCategory = () => {
-  const [formValues, setFormValues] = useState<AddCategoryForm>({
-    name: '',
-    priority: '',
-    image: null,
-    description: '',
-  });
+type Props = {
+  onSuccess?: () => void;
+};
+
+const emptyForm: AddCategoryForm = {
+  name: '',
+  priority: '',
+  image: null,
+  description: '',
+};
+
+const AddCategory = ({ onSuccess }: Props) => {
+  const [formValues, setFormValues] = useState<AddCategoryForm>(emptyForm);
 
   const { mutateAsync: addCategory, isPending: isCategoryPending } = useAddCategory();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -32,37 +41,39 @@ const AddCategory = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    const name = formValues.name.trim();
+    if (!name) {
+      toast({ variant: "danger", title: "Error", description: "Enter a category name", duration: 2000 });
+      return;
+    }
+
+    // Image upload is not wired yet, so no image is sent.
     const data = [
       {
-        "name": formValues.name,
-        "priority": String(formValues.priority),
-        "image": null,
-        "description": formValues.description
+        name,
+        ...(formValues.priority !== '' && formValues.priority != null && { priority: Number(formValues.priority) }),
+        description: formValues.description,
       }
-    ]
+    ];
 
-    const res = await addCategory(data);
-
-    if(res.status === 200 || res.status === 201) {
+    try {
+      await addCategory(data);
       toast({
         variant: "success",
         title: "Success",
         description: "Category added",
         duration: 2000
       });
-
-      setFormValues({
-        name: '',
-        priority: 0,
-        image: null,
-        description: ''
-      });
-    } else {
+      setFormValues(emptyForm);
+      await queryClient.invalidateQueries({ queryKey: ["category"] });
+      onSuccess?.();
+    } catch (err) {
+      // e.g. 409 "Category with name ... already exists"
       toast({
         variant: "danger",
         title: "Error",
-        description: "Something went wrong",
-        duration: 2000
+        description: getApiError(err).message,
+        duration: 3000
       });
     }
   }
@@ -78,6 +89,7 @@ const AddCategory = () => {
           name="name"
           value={formValues.name}
           handler={handleChange}
+          required
         />
         <Input
           element="select"
@@ -86,6 +98,7 @@ const AddCategory = () => {
           name="priority"
           value={formValues.priority!}
           handler={handleChange}
+          helperText="Higher numbers show first."
           selectOptions={
             [
               { label: "1", value: "1" },

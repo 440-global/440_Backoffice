@@ -166,7 +166,7 @@ const Categories = () => {
           onClose={() => setSelectedCategory(null)}
           title="Edit Category"
         >
-          <EditCategory category={selectedCategory} />
+          <EditCategory category={selectedCategory} onSuccess={() => setSelectedCategory(null)} />
         </MyModal>
       )}
 
@@ -176,7 +176,7 @@ const Categories = () => {
         onClose={() => setAddModalOpen(!addModalOpen)}
         title='Add Category'
       >
-        <AddCategory />
+        <AddCategory onSuccess={() => setAddModalOpen(false)} />
       </MyModal>
     </>
   )
