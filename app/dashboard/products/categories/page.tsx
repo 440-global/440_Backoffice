@@ -176,7 +176,7 @@ const Categories = () => {
                   <CopyButton
                     type="link"
                     value={`https://shop.4401.live/category/${category.categorySlug}`}
-                    label="Copy tracking link"
+                    label="Copy category link"
                     showLabel
                   />
                 </ActionDropdown>
