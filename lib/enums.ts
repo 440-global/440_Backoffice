@@ -23,16 +23,6 @@ export type ShipmentProvider = (typeof SHIPMENT_PROVIDERS)[number];
 export const SHIPMENT_STATUSES = ["CREATED", "PROCESSING", "IN_TRANSIT", "DELIVERED", "LOST", "CANCELLED"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
 
-/** The moves the backend allows. A terminal status has none. */
-export const SHIPMENT_TRANSITIONS: Record<ShipmentStatus, readonly ShipmentStatus[]> = {
-  CREATED: ["PROCESSING", "CANCELLED"],
-  PROCESSING: ["IN_TRANSIT", "CANCELLED"],
-  IN_TRANSIT: ["DELIVERED", "LOST", "CANCELLED"],
-  DELIVERED: [],
-  LOST: [],
-  CANCELLED: [],
-};
-
 export const SEA_STAGES = [
   "BOOKED",
   "AT_ORIGIN_WAREHOUSE",

@@ -122,6 +122,7 @@ const AddCategory = ({ onSuccess }: Props) => {
           name="name"
           value={formValues.name}
           handler={handleChange}
+          required
         />
         <Input
           element="textarea"

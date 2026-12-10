@@ -43,7 +43,8 @@ const UpdateEvent = ({
 
   useEffect(() => {
     setFormValues({
-      occurredAt: event.occurredAt,
+      // The date box takes YYYY-MM-DD; the full timestamp would show it empty.
+      occurredAt: event.occurredAt ? String(event.occurredAt).slice(0, 10) : "",
       title: event.title || "",
       description: event.description || "",
       location: event.location || "",
