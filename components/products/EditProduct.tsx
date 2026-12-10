@@ -10,7 +10,7 @@ import PurchaseOptionsStep from "./PurchaseOptionsStep";
 import { useCan } from "@/hooks/use-can";
 import { getApiError, issuesByField } from "@/lib/api-error";
 import { PRODUCT_VISIBILITIES } from "@/lib/enums";
-import type { EditProductForm, ProductPurchaseOptions, ProductVisibility, SingleProduct, SubCategoryDetails, SupplierDetails, TypeDetails } from "@/types/types";
+import type { EditProductForm, ProductPurchaseOptions, ProductVisibility, SingleProduct, SubCategory, SupplierDetails, TypeDetails } from "@/types/types";
 
 type Props = {
   productId: number;
@@ -75,7 +75,7 @@ const EditProductFields = ({
   const supplierOptions = supplier
     ? [{ label: supplier.clubCode ? `${supplier.name} (${supplier.clubCode})` : supplier.name, value: String(supplier.id) }]
     : [{ label: `Supplier #${product.supplierId}`, value: String(product.supplierId) }];
-  const subCategoryOptions = subCategories?.map((sub: SubCategoryDetails) => ({ label: sub.name, value: String(sub.id) }));
+  const subCategoryOptions = subCategories?.map((sub: SubCategory) => ({ label: sub.name, value: String(sub.id) }));
   const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {

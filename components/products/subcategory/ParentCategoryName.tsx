@@ -1,5 +1,4 @@
-import { useGetCategory } from "@/api/product";
-import { useGetSubCategory } from "@/api/product";
+import { useGetCategory, useGetSubCat } from "@/api/product";
 
 export const ParentCategoryName = ({ id }: { id: number }) => {
   const { data, isPending } = useGetCategory(id);
@@ -10,7 +9,7 @@ export const ParentCategoryName = ({ id }: { id: number }) => {
 };
 
 export const ParentSubName = ({ id }: { id: number }) => {
-  const { data, isPending } = useGetSubCategory(id);
+  const { data, isPending } = useGetSubCat(id);
   if (isPending) return <span className="text-xs text-(--muted)">Loading...</span>;
 
   return <span>{data?.name ?? "Unknown"}</span>;

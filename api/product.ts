@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import http from "../lib/http"
-import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, ProductTypeDetails } from "@/types/types";
+import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type } from "@/types/types";
 import { qk } from "./keys";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 
@@ -121,7 +121,7 @@ export const useGetProductTypes = (id: number) => {
 
 export const useCreateType = () => {
   return useMutation({
-    mutationFn: (body: ProductTypeDetails) => {
+    mutationFn: (body: Type) => {
       return http.post('/admin/product-type', body);
     },
   });
@@ -129,7 +129,7 @@ export const useCreateType = () => {
 
 export const useUpdateType = (id: number) => {
   return useMutation({
-    mutationFn: (body: ProductTypeDetails) => {
+    mutationFn: (body: Type) => {
       return http.put(`/admin/product-type/${id}`, body);
     },
   });
