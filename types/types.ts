@@ -84,35 +84,41 @@ export type SupplierDetails = {
 export type CategoryDetails = {
   id: number;
   name: string;
-  categorySlug: string | null;
-  priority: number | string;
-  image: string;
-  description: string;
+  categorySlug: string;
+  status: boolean;
+  image: string | null;
+  description: string | null;
   createdAt: string;
   updatedAt: string;
+  subCategories: SubCategory[];
 };
 
 export type AddCategoryForm = {
   name: string;
   priority?: number | string | null;
-  image?: File | string | null;
+  image?: string | null;
   description: string;
   categoryId?: number;
+  status?: boolean;
 };
 
-export type SubCategoryDetails = {
+export type ProductTypeDetails = {
   id: number;
   name: string;
-  categoryId: number;
-  slug: string | null;
-  description: string;
+  subCategoryId: number;
   createdAt: string;
   updatedAt: string;
 };
 
-export type Type = {
+export type SubCategory = {
+  id: number;
   name: string;
-  subCategoryId: number;
+  categoryId: number;
+  subCategoryslug: string | null;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  productTypes: ProductTypeDetails[];
 };
 
 /** A relist needs no date: the backend picks the new end (1 to 3 days ahead) when none is sent. */

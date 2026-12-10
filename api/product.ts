@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import http from "../lib/http"
-import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, Type } from "@/types/types";
+import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, ProductTypeDetails } from "@/types/types";
 import { qk } from "./keys";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 
@@ -37,17 +37,25 @@ export const useGetCategory = (id: number) => {
 }
 
 export const useAddCategory = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AddCategoryForm[]) => {
       return http.post('/admin/category', body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category"] });
     }
   });
-}
+};
 
 export const useUpdateCategory = (id: number) => {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: AddCategoryForm[]) => {
+    mutationFn: (body: AddCategoryForm) => {
       return http.put(`/admin/category/${id}`, body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category", id] });
     }
   });
 };
@@ -113,7 +121,7 @@ export const useGetProductTypes = (id: number) => {
 
 export const useCreateType = () => {
   return useMutation({
-    mutationFn: (body: Type) => {
+    mutationFn: (body: ProductTypeDetails) => {
       return http.post('/admin/product-type', body);
     },
   });
@@ -121,7 +129,7 @@ export const useCreateType = () => {
 
 export const useUpdateType = (id: number) => {
   return useMutation({
-    mutationFn: (body: Type) => {
+    mutationFn: (body: ProductTypeDetails) => {
       return http.put(`/admin/product-type/${id}`, body);
     },
   });

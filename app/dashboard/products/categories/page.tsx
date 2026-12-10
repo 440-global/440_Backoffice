@@ -25,7 +25,7 @@ const Categories = () => {
 
   const [addModalOpen, setAddModalOpen] = useState(false)
 
-  const [selectedCategory, setSelectedCategory] = useState<CategoryDetails | null>(null);
+  const [selectedCategoryID, setSelectedCategoryID] = useState<number | null>(null);
   const [modalType, setModalType] = useState<'view' | 'edit' | null>(null);
 
   const [query, setQuery] = useState("");
@@ -90,8 +90,7 @@ const Categories = () => {
           <TableRow>
             <TableColumn>Name</TableColumn>
             <TableColumn>Category Slug</TableColumn>
-            <TableColumn>Priority</TableColumn>
-            <TableColumn>Image</TableColumn>
+            <TableColumn>Visibility</TableColumn>
             <TableColumn>Actions</TableColumn>
           </TableRow>
         </TableHeader>
@@ -106,10 +105,11 @@ const Categories = () => {
                     <span className='text-(--muted)'>No slug</span> : category.categorySlug 
                   }
                 </TableCell>
-                <TableCell>{category.priority}</TableCell>
-                <TableCell>
-                  <img src={category.image} alt={category.name} width={50} height={50} className='object-cover!' />
-                </TableCell>
+                <TableCell>{
+                  category.status == true ? 
+                    <span className='text-xs py-1 px-2 font-semibold rounded-full bg-green-200 text-green-600'>Not Hidden</span> : 
+                    <span className='text-xs py-1 px-2 font-semibold rounded-full bg-red-200 text-red-500'>Hidden</span>
+                }</TableCell>
                 <TableCell>
                   <ActionDropdown
                     actions={[
@@ -117,7 +117,7 @@ const Categories = () => {
                         {
                           label: "View",
                           onClick: () => {
-                            setSelectedCategory(category);
+                            setSelectedCategoryID(category.id);
                             setModalType('view');
                           },
                         },
@@ -126,7 +126,7 @@ const Categories = () => {
                         {
                           label: "Edit",
                           onClick: () => {
-                            setSelectedCategory(category);
+                            setSelectedCategoryID(category.id);
                             setModalType('edit');
                           },
                         }
@@ -150,23 +150,23 @@ const Categories = () => {
         itemLabel='categories'
       />
 
-      {selectedCategory && modalType === 'view' && (
+      {selectedCategoryID && modalType === 'view' && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedCategory(null)}
+          onClose={() => setSelectedCategoryID(null)}
           title="Category Details"
         >
-          <ViewCategory category={selectedCategory} />
+          <ViewCategory categoryId={selectedCategoryID} />
         </MyModal>
       )}
 
-      {selectedCategory && modalType === 'edit' && (
+      {selectedCategoryID && modalType === 'edit' && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedCategory(null)}
+          onClose={() => setSelectedCategoryID(null)}
           title="Edit Category"
         >
-          <EditCategory category={selectedCategory} />
+          <EditCategory categoryId={selectedCategoryID} onSuccess={() => setSelectedCategoryID(null)} />
         </MyModal>
       )}
 
@@ -176,7 +176,7 @@ const Categories = () => {
         onClose={() => setAddModalOpen(!addModalOpen)}
         title='Add Category'
       >
-        <AddCategory />
+        <AddCategory onSuccess={() => setAddModalOpen(!addModalOpen)} />
       </MyModal>
     </>
   )
