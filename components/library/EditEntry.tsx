@@ -83,16 +83,16 @@ const EditEntry = ({ id, onSuccess }: Props) => {
           onSuccess();
         }
       } catch (error: unknown) {
-  const err = error as AxiosError<{ message: string }>;
+        const err = error as AxiosError<{ message: string }>;
 
-  toast({
-    variant: "danger",
-    title: "Error",
-    description:
-      err.response?.data?.message || err.message || "Something went wrong",
-    duration: 3000,
-  });
-}
+        toast({
+          variant: "danger",
+          title: "Error",
+          description:
+            err.response?.data?.message || err.message || "Something went wrong",
+          duration: 3000,
+        });
+      }
     } else {
       toast({
         variant: "warning",

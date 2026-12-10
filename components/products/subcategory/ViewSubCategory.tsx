@@ -1,14 +1,14 @@
 "use client"
 import { useGetProductTypes } from '@/api/product'
 import MyModal from '@/components/dashboard/Modal'
-import { SubCategoryDetails, TypeDetails } from '@/types/types'
+import { SubCategory, TypeDetails } from '@/types/types'
 import { useState } from 'react'
 import { RiAddFill, RiLoader5Fill } from 'react-icons/ri'
 import AddType from '../types/AddType'
 import { Button } from '@/components/ui'
 
 type Props = {
-  category: SubCategoryDetails
+  category: SubCategory
 }
 
 const ViewSubCategory = ({ category }: Props) => {

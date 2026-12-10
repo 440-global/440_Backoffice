@@ -8,7 +8,7 @@ import ViewSubCategory from '@/components/products/subcategory/ViewSubCategory'
 import { ActionDropdown, Button } from '@/components/ui'
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper'
 import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can'
-import { SubCategoryDetails } from '@/types/types'
+import { SubCategory } from '@/types/types'
 import React, { useEffect, useMemo, useState } from 'react'
 import { RiAddFill } from 'react-icons/ri'
 
@@ -25,11 +25,11 @@ const SubCategories = () => {
 
   const [addModalOpen, setAddModalOpen] = useState(false);
 
-  const [selectedSubCategory, setSelectedSubCategory] = useState<SubCategoryDetails | null>(null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState<SubCategory | null>(null);
   const [modalType, setModalType] = useState<'view' | 'edit' | null>(null);
 
   const [query, setQuery] = useState("");
-  const filteredData: SubCategoryDetails[] = useMemo(() => {
+  const filteredData: SubCategory[] = useMemo(() => {
     if (!query) return getSubCategories;
 
     if (!getSubCategories.length) return [];
@@ -105,8 +105,8 @@ const SubCategories = () => {
                 </TableCell>
                 <TableCell>
                   {
-                    category.slug == null ?
-                      <span className='text-(--muted)'>No slug</span> : category.slug
+                    category.subCategoryslug == null ?
+                      <span className='text-(--muted)'>No slug</span> : category.subCategoryslug
                   }
                 </TableCell>
                 <TableCell>

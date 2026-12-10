@@ -15,9 +15,10 @@ import type {
   DuplicateMatch,
   ProductPurchaseOptions,
   ProductVisibility,
-  SubCategoryDetails,
+  CategoryDetails,
   SupplierDetails,
   TypeDetails,
+  SubCategory,
 } from "@/types/types";
 import { currencies } from "@/lib/currencies";
 import { getApiError, issuesByField } from "@/lib/api-error";
@@ -233,8 +234,8 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
     label: supplier.clubCode ? `${supplier.name} (${supplier.clubCode})` : supplier.name,
     value: String(supplier.id),
   }));
-  const categoryOptions = cats?.map((cat: SubCategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
-  const subCategoryOptions = subCats?.map((sub: SubCategoryDetails) => ({ label: sub.name, value: String(sub.id) }));
+  const categoryOptions = cats?.map((cat: CategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
+  const subCategoryOptions = subCats?.map((sub: SubCategory) => ({ label: sub.name, value: String(sub.id) }));
   const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
 
   return (

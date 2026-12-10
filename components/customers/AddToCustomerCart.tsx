@@ -1,5 +1,5 @@
 "use client"
-import { AdminAddToCart, SingleBale, SubCategoryDetails, SupplierDetails, TypeDetails } from '@/types/types'
+import { AdminAddToCart, CategoryDetails, SingleBale, SubCategory, SupplierDetails, TypeDetails } from '@/types/types'
 import React, { useEffect, useState } from 'react'
 import { useToast } from '../ui/toast/ToastContext'
 import { Button, FileUpload, Input } from '../ui'
@@ -166,11 +166,11 @@ const AddToCustomerCart = ({ onSuccess, customerInfo, customerId }: Props) => {
       : supplier.name,
     value: supplier.id,
   }));
-  const filterCats = cats?.map((cat: SubCategoryDetails) => ({
+  const filterCats = cats?.map((cat: CategoryDetails) => ({
     label: cat.name,
     value: cat.id,
   }));
-  const filterSubCats = subCats?.map((subcat: SubCategoryDetails) => ({
+  const filterSubCats = subCats?.map((subcat: SubCategory) => ({
     label: subcat.name,
     value: subcat.id,
   }));

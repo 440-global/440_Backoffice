@@ -31,7 +31,7 @@ import {
   type BaleStatus,
 } from "@/lib/enums";
 import { fmtNgn } from "@/lib/format";
-import { BaleFilters, SingleBale, SubCategoryDetails } from "@/types/types";
+import { BaleFilters, SingleBale, CategoryDetails } from "@/types/types";
 import React, { useMemo, useState } from "react";
 import { RiAddFill, RiArchive2Fill, RiArchiveLine, RiFilterLine } from "react-icons/ri";
 import {
@@ -348,7 +348,7 @@ const Bales = () => {
         <div className="mb-4">
           <p className="text-sm font-medium mb-2">Categories</p>
           <div className="flex flex-wrap gap-2">
-            {cats?.map((cat: SubCategoryDetails) => {
+            {cats?.map((cat: CategoryDetails) => {
               const active = selectedCategories.includes(cat.id);
               return (
                 <button

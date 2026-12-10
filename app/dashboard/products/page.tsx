@@ -11,7 +11,7 @@ import { ActionDropdown, Badge, Button, Card, Dropdown, Input } from '@/componen
 import { useConfirm } from '@/components/ui/confirm'
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper'
 import { useToast } from '@/components/ui/toast/ToastContext'
-import { ProductFilters, SingleProduct, SubCategoryDetails, SupplierDetails, TypeDetails } from '@/types/types'
+import { CategoryDetails, ProductFilters, SingleProduct, SubCategory, SupplierDetails, TypeDetails } from '@/types/types'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
@@ -150,8 +150,8 @@ const Products = () => {
     label: supplier.clubCode ? `${supplier.name} (${supplier.clubCode})` : supplier.name,
     value: String(supplier.id),
   }));
-  const categoryOptions = cats?.map((cat: SubCategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
-  const subCategoryOptions = subCats?.map((sub: SubCategoryDetails) => ({ label: sub.name, value: String(sub.id) }));
+  const categoryOptions = cats?.map((cat: CategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
+  const subCategoryOptions = subCats?.map((sub: SubCategory) => ({ label: sub.name, value: String(sub.id) }));
   const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
 
   return (

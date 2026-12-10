@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import http from "../lib/http"
-import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, Type } from "@/types/types";
+import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type } from "@/types/types";
 import { qk } from "./keys";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 
@@ -37,18 +37,26 @@ export const useGetCategory = (id: number) => {
 }
 
 export const useAddCategory = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AddCategoryForm[]) => {
       return http.post('/admin/category', body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category"] });
     }
   });
-}
+};
 
 export const useUpdateCategory = (id: number) => {
+  const queryClient = useQueryClient();
   return useMutation({
     // PUT /admin/category/:id takes one object (only the fields that change).
     mutationFn: (body: Partial<Pick<AddCategoryForm, "name" | "priority" | "description">>) => {
       return http.put(`/admin/category/${id}`, body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category", id] });
     }
   });
 };
