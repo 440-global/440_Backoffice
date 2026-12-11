@@ -25,7 +25,6 @@ import { cn } from "@/components/ui/utils";
 import { shipmentStatusPillClass } from "@/lib/order-badges";
 import ViewShipment from "@/components/shipments/ViewShipment";
 import EditShipment from "@/components/shipments/EditShipment";
-import UpdateShipment from "@/components/shipments/UpdateShipment";
 import AddShipmentEvent from "@/components/shipments/AddShipmentEvent";
 import CopyButton from "@/components/ui/copy_button";
 import {
@@ -220,13 +219,6 @@ const Shipments = (props: Props) => {
                             },
                           },
                           {
-                            label: "Update status",
-                            onClick: () => {
-                              setModalType("update");
-                              setSelectedShipmentId(shipment.id);
-                            },
-                          },
-                          {
                             label: "Add update",
                             onClick: () => {
                               setModalType("event");
@@ -380,19 +372,6 @@ const Shipments = (props: Props) => {
           title="Edit shipment"
         >
           <EditShipment
-            shipmentId={selectedShipmentId}
-            onSuccess={() => setModalType(null)}
-          />
-        </MyModal>
-      )}
-
-      {selectedShipmentId && modalType == "update" && (
-        <MyModal
-          isOpen={true}
-          onClose={() => setSelectedShipmentId(null)}
-          title="Update shipment status"
-        >
-          <UpdateShipment
             shipmentId={selectedShipmentId}
             onSuccess={() => setModalType(null)}
           />

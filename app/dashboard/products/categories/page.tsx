@@ -224,7 +224,7 @@ const Categories = () => {
         onClose={() => setAddModalOpen(!addModalOpen)}
         title="Add Category"
       >
-        <AddCategory onSuccess={() => setAddModalOpen(!addModalOpen)} />
+        <AddCategory onSuccess={() => setAddModalOpen(false)} />
       </MyModal>
     </>
   );
