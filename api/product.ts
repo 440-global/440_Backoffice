@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import http from "../lib/http"
-import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type } from "@/types/types";
+import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type, SubCategoryDeets } from "@/types/types";
 import { qk } from "./keys";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 
@@ -83,7 +83,7 @@ export const useGetSubCategory = (id: number) => {
 };
 
 export const useGetSubCat = (id: number) => {
-  return useQuery({
+  return useQuery<SubCategoryDeets>({
     queryKey: qk.subCategory.one(id),
     queryFn: async () => {
       const res = await http.get(`/admin/sub-category/${id}`);
@@ -121,26 +121,49 @@ export const useGetProductTypes = (id: number) => {
 };
 
 export const useCreateType = () => {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: Type) => {
+    mutationFn: (body: Type[]) => {
       return http.post('/admin/product-type', body);
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: ["product-types"],})
+    }
+  });
+};
+
+export const useGetProductType = (id: number) => {
+  return useQuery({
+    queryKey: ["product-types", id],
+    queryFn: async () => {
+      const res = await http.get(`/admin/product-type/${id}`);
+      return res?.data?.data;
+    },
+    enabled: !!id
   });
 };
 
 export const useUpdateType = (id: number) => {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: Type) => {
+    mutationFn: (body: { name: string }) => {
       return http.put(`/admin/product-type/${id}`, body);
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: ["category"],})
+    }
   });
 };
 
 export const useDeleteType = (id: number) => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => {
       return http.delete(`/admin/product-type/${id}`);
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: ["product-types"],})
+    }
   });
 };
 
