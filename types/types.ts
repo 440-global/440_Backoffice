@@ -113,6 +113,26 @@ export type SubCategory = {
   productTypes: TypeDetails[];
 };
 
+export type SubCategoryDeets = {
+  id: number,
+  name: string,
+  categoryId: number,
+  subCategoryslug: string,
+  description: string | null,
+  createdAt: string,
+  updatedAt: string,
+  category: {
+      id: number,
+      name: string,
+      categorySlug: string,
+      status: boolean,
+      image: string | null,
+      description: string | null,
+      createdAt: string,
+      updatedAt: string
+  }
+}
+
 /** A relist needs no date: the backend picks the new end (1 to 3 days ahead) when none is sent. */
 export type RelistData = {
   id: number;

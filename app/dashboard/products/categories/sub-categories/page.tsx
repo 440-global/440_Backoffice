@@ -5,6 +5,7 @@ import MyModal from '@/components/dashboard/Modal'
 import AddSubCategory from '@/components/products/subcategory/AddSubCategory'
 import { ParentCategoryName } from '@/components/products/subcategory/ParentCategoryName'
 import ViewSubCategory from '@/components/products/subcategory/ViewSubCategory'
+import AddType from '@/components/products/types/AddType'
 import { ActionDropdown, Button } from '@/components/ui'
 import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper'
 import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can'
@@ -25,8 +26,8 @@ const SubCategories = () => {
 
   const [addModalOpen, setAddModalOpen] = useState(false);
 
-  const [selectedSubCategory, setSelectedSubCategory] = useState<SubCategory | null>(null);
-  const [modalType, setModalType] = useState<'view' | 'edit' | null>(null);
+  const [selectedSubCategoryID, setSelectedSubCategoryID] = useState<number | null>(null);
+  const [modalType, setModalType] = useState<'view' | 'edit' | 'add-type' | null>(null);
 
   const [query, setQuery] = useState("");
   const filteredData: SubCategory[] = useMemo(() => {
@@ -119,7 +120,7 @@ const SubCategories = () => {
                         {
                           label: "View",
                           onClick: () => {
-                            setSelectedSubCategory(category);
+                            setSelectedSubCategoryID(category.id);
                             setModalType('view');
                           },
                         },
@@ -128,11 +129,20 @@ const SubCategories = () => {
                         {
                           label: "Edit",
                           onClick: () => {
-                            setSelectedSubCategory(category);
+                            setSelectedSubCategoryID(category.id);
                             setModalType('edit');
                           },
                         }
                       ] : []),
+                      ...(canManage ? [
+                        {
+                          label: "Add product types",
+                          onClick: () => {
+                            setSelectedSubCategoryID(category.id);
+                            setModalType('add-type');
+                          },
+                        }
+                      ] : [])
                     ]}
                   />
                 </TableCell>
@@ -152,24 +162,34 @@ const SubCategories = () => {
         itemLabel='sub-categories'
       />
 
-      {selectedSubCategory && modalType === 'view' && (
+      {selectedSubCategoryID && modalType === 'view' && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedSubCategory(null)}
+          onClose={() => setSelectedSubCategoryID(null)}
           title="Sub-Category Details"
         >
-          <ViewSubCategory category={selectedSubCategory} />
+          <ViewSubCategory categoryId={selectedSubCategoryID} />
         </MyModal>
       )}
 
-      {selectedSubCategory && modalType === 'edit' && (
+      {selectedSubCategoryID && modalType === 'edit' && (
         <MyModal
           isOpen={true}
-          onClose={() => setSelectedSubCategory(null)}
+          onClose={() => setSelectedSubCategoryID(null)}
           title="Edit Category"
         >
           Hello
           {/* <EditCategory category={selectedSubCategory} /> */}
+        </MyModal>
+      )}
+
+      {selectedSubCategoryID && modalType === 'add-type' && (
+        <MyModal
+          isOpen={true}
+          onClose={() => setSelectedSubCategoryID(null)}
+          title='Add Product Type'
+        >
+          <AddType subCategoryId={selectedSubCategoryID} />
         </MyModal>
       )}
 
