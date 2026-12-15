@@ -5,16 +5,15 @@ import { Button, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/ui/toast/ToastContext";
 import { AxiosError } from "axios";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { RiCopyrightLine, RiQuestionFill } from "react-icons/ri";
 
 export default function ResetPassword() {
   const [email, setEmail] = useState<string>("");
+  const [sent, setSent] = useState(false);
   const { mutateAsync: resetPassword, isPending: isResetLoading } =
     useResetPassword();
   const { toast } = useToast();
-  const router = useRouter();
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -32,14 +31,8 @@ export default function ResetPassword() {
       };
       const res = await resetPassword(data);
       if (res.status === 200) {
-        toast({
-          variant: "success",
-          title: "Success",
-          description: res.data.message ?? "Reset instructions sent to your email",
-          duration: 2000,
-        });
-
-        router.push("/change-password");
+        // The email holds a link straight to /change-password?token=…, so wait here for it.
+        setSent(true);
       } else {
         toast({
           variant: "danger",
@@ -70,6 +63,23 @@ export default function ResetPassword() {
         </Link>
       </div>
       <Card className="w-[90%] max-w-125 p-8!">
+        {sent ? (
+          <div className="mt-4 text-center">
+            <h3 className="text-2xl font-bold">Check your email</h3>
+            <p className="text-(--muted) mt-2">
+              If an admin account exists for {email}, we have sent it a link to reset the password. The link
+              works once and expires in 1 hour.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button primary isFullWidth onClick={() => setSent(false)}>
+                Send again
+              </Button>
+              <Link href="/" className="text-sm text-(--muted) underline">
+                Back to sign in
+              </Link>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit}>
           <div className="mt-4 mb-8 text-center">
             <h3 className="text-2xl font-bold">Reset Password</h3>
@@ -91,6 +101,7 @@ export default function ResetPassword() {
             {isResetLoading ? "Sending reset instructions..." : "Reset Password"}
           </Button>
         </form>
+        )}
       </Card>
       <div className="fixed bottom-0 w-full flex gap-1 justify-center items-center px-8 py-4 text-(--muted) text-sm">
         <RiCopyrightLine />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeleteAdmin, useGetAllAdmins, useGetRoles } from "@/api/admin";
+import { useDeleteAdmin, useGetAllAdmins, useGetRoles, useSendAdminPasswordReset } from "@/api/admin";
 import { ActionDropdown, Button, Card, Input } from "@/components/ui";
 import { useCan, useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
 import { Admin, AdminParams } from "@/types/types";
@@ -45,6 +45,7 @@ const Admins = (props: Props) => {
     error: roleError,
   } = useGetRoles();
   const { mutateAsync: deleteAdmin } = useDeleteAdmin();
+  const { mutateAsync: sendPasswordReset } = useSendAdminPasswordReset();
 
   // Permissions
   const canView = useCanView("admins");
@@ -86,6 +87,13 @@ const Admins = (props: Props) => {
     if (!ok) return;
 
     await deleteAdmin(id);
+  };
+
+  const handleSendPasswordReset = async (admin: Admin) => {
+    const ok = await confirm(`Email ${admin.email} a link to reset their password?`);
+    if (!ok) return;
+
+    await sendPasswordReset(admin.id).catch(() => undefined);
   };
 
   const handlePageSizeChange = (limit: number) => {
@@ -212,6 +220,12 @@ const Admins = (props: Props) => {
                           setModalType("edit");
                           setSelectedAdminId(admin.id);
                         },
+                      }
+                    ]: []),
+                    ...(canUpdate ? [
+                      {
+                        label: 'Send Password Reset',
+                        onClick: () => handleSendPasswordReset(admin),
                       }
                     ]: []),
                     ...(canDelete ? [
