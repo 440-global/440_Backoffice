@@ -65,6 +65,14 @@ export const useDeleteAdmin = () =>
     successMessage: "Admin deleted",
   });
 
+/** Emails the admin a password-reset link (valid 1 hour, works once). */
+export const useSendAdminPasswordReset = () =>
+  useAdminMutation<unknown, number>({
+    mutationFn: async (adminId) =>
+      await http.post(`/admin/admins/${adminId}/send-password-reset`),
+    successMessage: "Password reset link sent",
+  });
+
 export const useGetPermissions = () => {
   return useQuery<PermissionGroup[]>({
     queryKey: ['permissions'],

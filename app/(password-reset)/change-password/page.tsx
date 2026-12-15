@@ -1,20 +1,36 @@
 "use client"
 
-import { useChangePassword, useLoginMutation } from "@/api/auth";
+import { useChangePassword } from "@/api/auth";
 import { Button, Card, Input } from "@/components/ui";
 import { useToast } from "@/components/ui/toast/ToastContext";
-import { useAuth } from "@/hooks/use-auth";
-import { getCrossSubdomainCookie } from "@/lib/utils";
-import { ChangePasswordFormTypes, LoginFormTypes } from "@/types/types";
+import { ChangePasswordFormTypes } from "@/types/types";
 import { AxiosError } from "axios";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 import { RiCopyrightLine, RiQuestionFill } from "react-icons/ri";
 
+/** Codes POST /admin/change-password answers when the emailed link cannot be used. */
+const LINK_ERRORS: Record<string, string> = {
+  LINK_INVALID: "This link is not valid. Please use the link from your latest email.",
+  LINK_EXPIRED: "This link has expired. Please request a new password reset.",
+  LINK_USED: "This link has already been used. Please sign in or request a new password reset.",
+};
+
 export default function ChangePassword() {
+  return (
+    <Suspense>
+      <ChangePasswordForm />
+    </Suspense>
+  );
+}
+
+function ChangePasswordForm() {
+  // The emailed link is /change-password?token=…; fall back to pasting it if the page was opened directly.
+  const tokenFromLink = useSearchParams().get("token") ?? "";
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [formValues, setFormValues] = useState<ChangePasswordFormTypes>({
-    token: '',
+    token: tokenFromLink,
     newPassword: '',
     confirmPassword: ''
   });
@@ -55,7 +71,12 @@ export default function ChangePassword() {
       });
       router.push('/');
     } catch (error) {
-      const err = error as AxiosError<{ message?: string }>;
+      const err = error as AxiosError<{ message?: string; code?: string }>;
+      const code = err.response?.data?.code;
+      if (code && LINK_ERRORS[code]) {
+        setLinkError(err.response?.data?.message ?? LINK_ERRORS[code]);
+        return;
+      }
       toast({
         variant: "danger",
         title: "Error",
@@ -81,15 +102,25 @@ export default function ChangePassword() {
             <h3 className="text-2xl font-bold">Change Password</h3>
             <p className="text-(--muted)">Please enter your new password</p>
           </div>
-          <Input 
-            element="input"
-            placeholder="Enter token sent to your email"
-            tag="Token"
-            name="token"
-            value={formValues.token}
-            handler={handleChange}
-            required
-          />
+          {linkError && (
+            <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+              <p>{linkError}</p>
+              <Link href="/reset-password" className="font-semibold underline">
+                Request a new reset link
+              </Link>
+            </div>
+          )}
+          {!tokenFromLink && (
+            <Input
+              element="input"
+              placeholder="Paste the token from your email"
+              tag="Token"
+              name="token"
+              value={formValues.token}
+              handler={handleChange}
+              required
+            />
+          )}
           <Input 
             input_type="password"
             element="input"
