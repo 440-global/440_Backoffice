@@ -1,19 +1,35 @@
 "use client";
-import { PayMerchantParams, PayMerchantStatus } from '@/types/types';
+import { PayMerchantParams, PayMerchantStatus } from "@/types/types";
 import { ActionDropdown, Button, Card, Input } from "@/components/ui";
-import React, { useEffect, useMemo, useState } from 'react'
-import { RiFilterLine, RiFilterOffLine } from 'react-icons/ri';
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination, TableRow } from '@/components/ui/table/TableWrapper';
-import { LuSearchX } from 'react-icons/lu';
-import MyModal from '@/components/dashboard/Modal';
-import { transactionStatusPillClass } from '@/lib/order-badges';
-import { cn } from '@/components/ui/utils';
-import { useGetTransactions } from '@/api/pay-merchant';
-import ViewTransaction from '@/components/pay-merchant/ViewTransaction';
-import EditTransaction from '@/components/pay-merchant/EditTransaction';
-import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can';
+import React, { useEffect, useMemo, useState } from "react";
+import { RiFilterLine, RiFilterOffLine } from "react-icons/ri";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TablePagination,
+  TableRow,
+} from "@/components/ui/table/TableWrapper";
+import { LuSearchX } from "react-icons/lu";
+import MyModal from "@/components/dashboard/Modal";
+import { transactionStatusPillClass } from "@/lib/order-badges";
+import { cn } from "@/components/ui/utils";
+import { useGetTransactions } from "@/api/pay-merchant";
+import ViewTransaction from "@/components/pay-merchant/ViewTransaction";
+import EditTransaction from "@/components/pay-merchant/EditTransaction";
+import {
+  useCanCreate,
+  useCanDelete,
+  useCanManage,
+  useCanUpdate,
+  useCanView,
+} from "@/hooks/use-can";
+import { useDraftFilters } from "@/hooks/use-draft-filters";
+import FilterDrawer from "@/components/ui/filter_drawer";
 
-type Props = {}
+type Props = {};
 
 const PAY_MERCHANT_OPTIONS = [
   "SUBMITTED",
@@ -24,7 +40,7 @@ const PAY_MERCHANT_OPTIONS = [
   "FAILED",
   "COMPLETED",
   "REJECTED",
-  "REFUNDED"
+  "REFUNDED",
 ];
 
 const CURRENCY_OPTIONS = ["USD", "CNY"];
@@ -38,34 +54,55 @@ type PayMerchantFilters = {
 const defaultFilters: PayMerchantFilters = {
   status: "SUBMITTED",
   currency: "USD",
-  merchantId: undefined
+  merchantId: undefined,
 };
 
 const PayMerchant = (props: Props) => {
-  const [debouncedFilters, setDebouncedFilters] = useState<PayMerchantFilters>(defaultFilters);
-  const [tempFilters, setTempFilters] = useState<PayMerchantFilters>(defaultFilters);
-  const [modalType, setModalType] = useState<"view" | "edit" | "update" | null>(null);
-  const [selectedTransactionId, setSelectedTransactionId] = useState<number | null>(null);
+  // Filters
+  const {
+    applied,
+    draft,
+    setField,
+    open,
+    openDrawer,
+    closeDrawer,
+    apply,
+    reset,
+    handleChange,
+  } = useDraftFilters(defaultFilters);
+  const [modalType, setModalType] = useState<"view" | "edit" | "update" | null>(
+    null,
+  );
+  const [selectedTransactionId, setSelectedTransactionId] = useState<
+    number | null
+  >(null);
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedFilters(tempFilters);
-    }, 300);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
 
-    return () => clearTimeout(timeout);
-  }, [tempFilters]);
+  const queryParams = useMemo(
+    () =>
+      ({
+        ...(applied.status ? { status: applied.status } : {}),
+        ...(applied.currency ? { city: applied.currency } : {}),
+        ...(applied.merchantId ? { merchantId: applied.merchantId } : {}),
+        page,
+        limit,
+      }) as PayMerchantParams,
+    [applied, page, limit],
+  );
 
-  const { 
-    data: transactionData, 
-    isPending: isTransactionsPending, 
-    error: isTransactionsError 
-  } = useGetTransactions(debouncedFilters as PayMerchantParams);
+  const {
+    data: transactionData,
+    isPending: isTransactionsPending,
+    error: isTransactionsError,
+  } = useGetTransactions(queryParams);
 
-  const fetchedData = transactionData?.data ?? [];
-  const totalPages = transactionData?.meta?.totalPages;
-  const page = transactionData?.meta?.page;
-  const totalItems = transactionData?.meta?.total;
-  const limit = transactionData?.meta?.limit;
+  const fetchedData = transactionData?.data?.rows ?? [];
+  const totalPages = transactionData?.data?.totalPages;
+  // const page = transactionData?.meta?.page;
+  const totalItems = transactionData?.data?.count;
+  // const limit = transactionData?.meta?.limit;
 
   const [query, setQuery] = useState("");
 
@@ -94,23 +131,12 @@ const PayMerchant = (props: Props) => {
 
   const paginatedData = filteredData.slice(startIndex, endIndex);
 
-  const handleApply = () => {
-    setDebouncedFilters(tempFilters);
-  };
-
-  const handleClear = () => {
-    setTempFilters(defaultFilters);
-    setDebouncedFilters(defaultFilters);
-  };
-
-  const isFiltered =
-    !!tempFilters.status ||
-    !tempFilters.merchantId;
-
-
   // Permissions
   const canView = useCanView("services");
   const canUpdate = useCanUpdate("services");
+
+  const countActive = (f: PayMerchantFilters) =>
+    Object.values(f).filter(Boolean).length;
 
   return (
     <>
@@ -120,80 +146,18 @@ const PayMerchant = (props: Props) => {
         </div>
       </div>
 
-      <Card className="shadow-none! border border-(--table-border) mb-4 p-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-2">
-          <Input
-            element="select"
-            value={tempFilters.currency!}
-            name="currency"
-            handler={(e) =>
-              setTempFilters((f) => ({ ...f, currency: e.target.value }))
-            }
-            tag="Currency"
-            placeholder="Currency"
-            genStyle="my-0! mt-3!"
-            selectOptions={CURRENCY_OPTIONS.map((currency) => ({
-              label: currency,
-              value: currency,
-            }))}
-          />
-          <Input
-            element="input"
-            input_type="text"
-            value={tempFilters.merchantId!}
-            name="merchantId"
-            handler={(e) =>
-              setTempFilters((f) => ({
-                ...f,
-                merchantId: Number(e.target.value),
-              }))
-            }
-            tag="Merchant ID"
-            placeholder="Merchant ID"
-            genStyle="my-0! mt-3!"
-          />
-          <Input
-            element="select"
-            value={tempFilters.status!}
-            name="status"
-            handler={(e) =>
-              setTempFilters((f) => ({ ...f, status: e.target.value }))
-            }
-            selectOptions={PAY_MERCHANT_OPTIONS.map((val) => ({
-              label: val.replace(/_/g, " "),
-              value: val,
-            }))}
-            tag="Verification Status"
-            placeholder="All Statuses"
-            genStyle="my-0! mt-3!"
-          />
-          <div className="flex flex-wrap gap-2 justify-end items-end">
-            {isFiltered && (
-              <Button
-                onClick={handleClear}
-                className="flex items-center gap-1 py-2! px-4! rounded-lg! bg-red-500"
-              >
-                <RiFilterOffLine />
-                Clear
-              </Button>
-            )}
-            <Button
-              primary
-              onClick={handleApply}
-              className="flex items-center gap-1 py-2! px-4! rounded-lg!"
-            >
-              <RiFilterLine />
-              Apply filters
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <div className="flex justify-self-end mb-2">
+        <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
+          <RiFilterLine />
+          Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
+        </Button>
+      </div>
 
       <Table
         aria-label="Admin verifications"
         // pageSize={limit}
         pageSizeOptions={[10, 20, 50, 100]}
-        title='All Transactions'
+        title="All Transactions"
       >
         <TableHeader>
           <TableRow>
@@ -261,24 +225,28 @@ const PayMerchant = (props: Props) => {
               <TableCell>
                 <ActionDropdown
                   actions={[
-                    ...(canView ? [
-                      {
-                        label: "View",
-                        onClick: () => {
-                          setSelectedTransactionId(transaction.id);
-                          setModalType("view");
-                        },
-                      },
-                    ] : []),
-                    ...(canUpdate ? [
-                      {
-                        label: "Edit",
-                        onClick: () => {
-                          setSelectedTransactionId(transaction.id);
-                          setModalType("edit");
-                        },
-                      },
-                    ] : [])
+                    ...(canView
+                      ? [
+                          {
+                            label: "View",
+                            onClick: () => {
+                              setSelectedTransactionId(transaction.id);
+                              setModalType("view");
+                            },
+                          },
+                        ]
+                      : []),
+                    ...(canUpdate
+                      ? [
+                          {
+                            label: "Edit",
+                            onClick: () => {
+                              setSelectedTransactionId(transaction.id);
+                              setModalType("edit");
+                            },
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               </TableCell>
@@ -290,18 +258,69 @@ const PayMerchant = (props: Props) => {
       <TablePagination
         page={page!}
         totalPages={totalPages!}
-        onPageChange={(page) => setDebouncedFilters((f) => ({ ...f, page }))}
+        onPageChange={setPage}
         startIndex={startIndex}
         endIndex={endIndex}
         totalItems={totalItems}
         itemLabel="transactions"
       />
 
+      <FilterDrawer
+        isOpen={open}
+        onClose={closeDrawer}
+        onApply={() => {
+          apply();
+          setPage(1);
+        }}
+        onReset={() => {
+          reset();
+          setPage(1);
+        }}
+        activeCount={countActive(draft)}
+      >
+        <Input
+          element="select"
+          value={draft.currency!}
+          name="currency"
+          handler={handleChange}
+          tag="Currency"
+          placeholder="Currency"
+          genStyle="my-0! mt-3!"
+          selectOptions={CURRENCY_OPTIONS.map((currency) => ({
+            label: currency,
+            value: currency,
+          }))}
+        />
+        <Input
+          element="input"
+          input_type="text"
+          value={draft.merchantId!}
+          name="merchantId"
+          handler={handleChange}
+          tag="Merchant ID"
+          placeholder="Merchant ID"
+          genStyle="my-0! mt-3!"
+        />
+        <Input
+          element="select"
+          value={draft.status!}
+          name="status"
+          handler={handleChange}
+          selectOptions={PAY_MERCHANT_OPTIONS.map((val) => ({
+            label: val.replace(/_/g, " "),
+            value: val,
+          }))}
+          tag="Verification Status"
+          placeholder="All Statuses"
+          genStyle="my-0! mt-3!"
+        />
+      </FilterDrawer>
+
       {selectedTransactionId && modalType === "view" && (
         <MyModal
           isOpen={true}
           onClose={() => setSelectedTransactionId(null)}
-          title="transaction Details"
+          title="Transaction Details"
         >
           <ViewTransaction transactionId={selectedTransactionId} />
         </MyModal>
@@ -318,6 +337,6 @@ const PayMerchant = (props: Props) => {
       )}
     </>
   );
-}
+};
 
-export default PayMerchant
+export default PayMerchant;

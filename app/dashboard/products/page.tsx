@@ -1,6 +1,6 @@
 "use client"
 
-import { useDeleteProduct, useGetAllProducts, useGetCategories, useGetProductBySupplier, useGetProductTypes, useGetSubCategory } from '@/api/product'
+import { useDeleteProduct, useGetAllProducts, useGetCategories, useGetProductBySupplier, useGetSubCatProductTypes, useGetSubCategory } from '@/api/product'
 import MyModal from '@/components/dashboard/Modal'
 import AddProduct from '@/components/products/AddProduct'
 import EditProduct from '@/components/products/EditProduct'
@@ -60,7 +60,7 @@ const Products = () => {
   const { data: suppliers } = useGetSuppliers({ enabled: isFetchSups });
   const { data: cats } = useGetCategories({ enabled: isFetchCats });
   const { data: subCats } = useGetSubCategory(Number(draft.category));
-  const { data: productTypes } = useGetProductTypes(Number(selectedSubCatID));
+  const { data: productTypes } = useGetSubCatProductTypes(Number(selectedSubCatID));
   const [selectedProductId, setSelectedProductId] = useState<number | null>(
     null,
   );

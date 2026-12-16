@@ -9,18 +9,11 @@ import {
   servicePaymentStatusPillClass,
 } from "@/lib/order-badges";
 import { formatCompactNgn } from "@/lib/dashboard-ui"; // adjust import path to wherever this actually lives
+import { fmtDate } from "@/lib/format";
 
 type Props = {
   orderId: string;
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  return new Intl.DateTimeFormat("en-NG", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -126,11 +119,11 @@ const ViewLogisticOrder = ({ orderId }: Props) => {
                 <>
                   <DetailRow
                     label="Check-in"
-                    value={formatDate(logistic.checkinDate)}
+                    value={fmtDate(logistic.checkinDate)}
                   />
                   <DetailRow
                     label="Check-out"
-                    value={formatDate(logistic.checkoutDate)}
+                    value={fmtDate(logistic.checkoutDate)}
                   />
                 </>
               )}
@@ -139,7 +132,7 @@ const ViewLogisticOrder = ({ orderId }: Props) => {
                   <DetailRow label="Flight" value={logistic.flightId ?? "—"} />
                   <DetailRow
                     label="Departure"
-                    value={formatDate(logistic.departureDate)}
+                    value={fmtDate(logistic.departureDate)}
                   />
                 </>
               )}
@@ -189,8 +182,8 @@ const ViewLogisticOrder = ({ orderId }: Props) => {
 
             {/* Meta */}
             <Section title="Record">
-              <DetailRow label="Created" value={formatDate(logistic.createdAt)} />
-              <DetailRow label="Updated" value={formatDate(logistic.updatedAt)} />
+              <DetailRow label="Created" value={fmtDate(logistic.createdAt)} />
+              <DetailRow label="Updated" value={fmtDate(logistic.updatedAt)} />
               <DetailRow
                 label="Service"
                 value={logistic.service ?? "Not included"}

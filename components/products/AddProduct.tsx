@@ -6,7 +6,7 @@ import { useGetSuppliers } from "@/api/supplier";
 import {
   useCreateProduct,
   useCreateTelegramProduct,
-  useGetProductTypes,
+  useGetSubCatProductTypes,
   useGetCategories,
   useGetSubCategory,
 } from "@/api/product";
@@ -106,7 +106,7 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
   const { data: suppliers } = useGetSuppliers({ enabled: isFetchSups });
   const { data: cats } = useGetCategories({ enabled: isFetchCats });
   const { data: subCats } = useGetSubCategory(Number(general.categoryId));
-  const { data: productTypes } = useGetProductTypes(Number(general.subCategoryId));
+  const { data: productTypes } = useGetSubCatProductTypes(Number(general.subCategoryId));
 
   const create = useCreateProduct();
   const createTelegram = useCreateTelegramProduct();

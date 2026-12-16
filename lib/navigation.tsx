@@ -102,7 +102,8 @@ export const PAGE_TAB_GROUPS: PageTabGroup[] = [
     tabs: [
       { title: "Products", href: "/dashboard/products" },
       { title: "Categories", href: "/dashboard/products/categories" },
-      { title: "Sub-Categories", href: "/dashboard/products/categories/sub-categories" },
+      { title: "Sub-Categories", href: "/dashboard/products/sub-categories" },
+      { title: "Types", href: "/dashboard/products/product-types" },
     ],
   },
   {

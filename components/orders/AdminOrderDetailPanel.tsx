@@ -23,6 +23,8 @@ import { useState } from "react";
 import {
   RiBillLine,
   RiCalendarScheduleLine,
+  RiCheckLine,
+  RiCloseLine,
   RiExternalLinkLine,
   RiHandCoinLine,
   RiHistoryLine,
@@ -44,6 +46,7 @@ import MarkCharge from "./MarkCharge";
 import ReverseCharge from "./ReverseCharge";
 import UpdateDate from "./UpdateDate";
 import CancelOrder from "./CancelOrder";
+import { useCompleteOrder } from "@/api/orders";
 
 export function AdminOrderDetailPanel({
   order,
@@ -67,6 +70,7 @@ export function AdminOrderDetailPanel({
   const [modalType, setModalType] = useState<'charge' | 'void-charge' | 'patch-charge' | 'mark' | 'reverse' | 'update-payment' | 'update-event' | 'cancel-order' | null>(null);
 
   const { data: charges, isPending: chargePending, error: chargeError } = useGetOrderShippingCharges(order?.id);
+  const { mutateAsync: completeOrder, isPending: completePending } = useCompleteOrder(order?.id!);
   const canRecordPayment = useCanManage("payments");
   const canVoidPayment = useCanDelete("payments");
   const canVoidShipping = useCanDelete("shipping");
@@ -941,12 +945,25 @@ export function AdminOrderDetailPanel({
       {/* Cancel order */}
       {
         canManageOrders && 
-        <Button
-          className="bg-red-500"
-          onClick={() => setModalType('cancel-order')}
-        >
-          Cancel Order
-        </Button>
+        <div className="flex gap-2 items-center">
+          <Button
+            className="bg-red-500"
+            onClick={() => setModalType('cancel-order')}
+          >
+            <RiCloseLine /> Cancel Order
+          </Button>
+
+          {
+            order.status == "DELIVERED" &&
+            <Button
+              className="bg-green-700"
+              onClick={() => completeOrder()}
+              disabled={completePending}
+            >
+              <RiCheckLine /> Complete Order
+            </Button>
+          }
+        </div>
       }
       
 

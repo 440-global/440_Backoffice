@@ -3,6 +3,7 @@
 import { useGetSubCategories } from '@/api/product'
 import MyModal from '@/components/dashboard/Modal'
 import AddSubCategory from '@/components/products/subcategory/AddSubCategory'
+import EditSubCategory from '@/components/products/subcategory/EditSubCategory'
 import { ParentCategoryName } from '@/components/products/subcategory/ParentCategoryName'
 import ViewSubCategory from '@/components/products/subcategory/ViewSubCategory'
 import AddType from '@/components/products/types/AddType'
@@ -17,16 +18,13 @@ const SubCategories = () => {
   // Fetching the categorys data
   const { data: getSubCategories = [], isPending: isgetSubCategoriesLoading, error } = useGetSubCategories();
 
-  useEffect(() => {
-    console.log(getSubCategories);
-  }, [getSubCategories]);
-
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
   const [addModalOpen, setAddModalOpen] = useState(false);
 
   const [selectedSubCategoryID, setSelectedSubCategoryID] = useState<number | null>(null);
+  const [selectedCategoryID, setSelectedCategoryID] = useState<number | null>(null);
   const [modalType, setModalType] = useState<'view' | 'edit' | 'add-type' | null>(null);
 
   const [query, setQuery] = useState("");
@@ -92,7 +90,6 @@ const SubCategories = () => {
             <TableColumn>Name</TableColumn>
             <TableColumn>Parent Category</TableColumn>
             <TableColumn>Category Slug</TableColumn>
-            <TableColumn>Description</TableColumn>
             <TableColumn>Actions</TableColumn>
           </TableRow>
         </TableHeader>
@@ -109,9 +106,6 @@ const SubCategories = () => {
                     category.subCategoryslug == null ?
                       <span className='text-(--muted)'>No slug</span> : category.subCategoryslug
                   }
-                </TableCell>
-                <TableCell>
-                  <span>{ category.description }</span>
                 </TableCell>
                 <TableCell>
                   <ActionDropdown
@@ -139,6 +133,7 @@ const SubCategories = () => {
                           label: "Add product types",
                           onClick: () => {
                             setSelectedSubCategoryID(category.id);
+                            setSelectedCategoryID(category.categoryId);
                             setModalType('add-type');
                           },
                         }
@@ -178,18 +173,17 @@ const SubCategories = () => {
           onClose={() => setSelectedSubCategoryID(null)}
           title="Edit Category"
         >
-          Hello
-          {/* <EditCategory category={selectedSubCategory} /> */}
+          <EditSubCategory subCategoryId={selectedSubCategoryID} onSuccess={() => setSelectedSubCategoryID(null)} />
         </MyModal>
       )}
 
-      {selectedSubCategoryID && modalType === 'add-type' && (
+      {selectedSubCategoryID && selectedCategoryID && modalType === 'add-type' && (
         <MyModal
           isOpen={true}
           onClose={() => setSelectedSubCategoryID(null)}
           title='Add Product Type'
         >
-          <AddType subCategoryId={selectedSubCategoryID} />
+          <AddType subCategoryId={selectedSubCategoryID} categoryId={selectedCategoryID} />
         </MyModal>
       )}
 

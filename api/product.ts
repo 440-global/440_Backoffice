@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import http from "../lib/http"
-import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type, SubCategoryDeets } from "@/types/types";
+import { AddCategoryForm, AddProductForm, EditProductForm, ProductFilters, ProductResponse, ProductStatsByCreator, ProductPurchaseOptions, ProductStatsParams, SingleProduct, TypeDetails, Type, SubCategoryDeets, ProductTypePayload } from "@/types/types";
 import { qk } from "./keys";
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 
@@ -94,10 +94,14 @@ export const useGetSubCat = (id: number) => {
 };
 
 export const useUpdateSubCat = (id: number) => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AddCategoryForm) => {
       return http.put(`/admin/sub-category/${id}`, body);
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: qk.subCategories.all })
+    }
   });
 };
 
@@ -109,7 +113,7 @@ export const useAddSubCategory = () => {
   });
 };
 
-export const useGetProductTypes = (id: number) => {
+export const useGetSubCatProductTypes = (id: number) => {
   return useQuery({
     queryKey: ["product-types", id],
     queryFn: async () => {
@@ -123,12 +127,23 @@ export const useGetProductTypes = (id: number) => {
 export const useCreateType = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: Type[]) => {
+    mutationFn: (body: ProductTypePayload[]) => {
       return http.post('/admin/product-type', body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: ["product-types"],})
     }
+  });
+};
+
+export const useGetProductTypes = () => {
+  return useQuery<TypeDetails[]>({
+    queryKey: ["product-types"],
+    queryFn: async () => {
+      const res = await http.get(`/admin/product-types`);
+      return res?.data?.data ?? [];
+    },
+    select: (res) => [...res].sort((a, b) => b.id - a.id),
   });
 };
 
@@ -146,7 +161,7 @@ export const useGetProductType = (id: number) => {
 export const useUpdateType = (id: number) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { name: string }) => {
+    mutationFn: (body: ProductTypePayload) => {
       return http.put(`/admin/product-type/${id}`, body);
     },
     onSuccess: () => {
@@ -155,10 +170,10 @@ export const useUpdateType = (id: number) => {
   });
 };
 
-export const useDeleteType = (id: number) => {
+export const useDeleteType = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => {
+    mutationFn: (id: number) => {
       return http.delete(`/admin/product-type/${id}`);
     },
     onSuccess: () => {

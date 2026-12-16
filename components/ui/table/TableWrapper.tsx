@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import Button from "../button";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiLoader5Line } from "react-icons/ri";
-import Dropdown from "../dropdown";
+import Dropdown, { DropdownOption } from "../dropdown";
 
 // Table Context
 type RowKey = string | number;
@@ -23,6 +23,12 @@ type TableContextType = {
 };
 
 const TableContext = createContext<TableContextType | null>(null);
+
+const defaultPageSizeOptions: DropdownOption<number>[] = [
+  { label: "10", value: 10 },
+  { label: "20", value: 20 },
+  { label: "50", value: 50 },
+];
 
 export const useTable = () => {
   const context = useContext(TableContext);
@@ -336,7 +342,7 @@ export const TablePagination: React.FC<{
   totalItems?: number;
   itemLabel: string;
   onPageChange: (page: number) => void;
-  pageSizeOptions?: number[];
+  pageSizeOptions?: DropdownOption<number>[]
   pageSize?: number;
   onPageSizeChange?: (size: number) => void;
   className?: string;
@@ -349,7 +355,7 @@ export const TablePagination: React.FC<{
   totalItems,
   itemLabel,
   pageSize,
-  pageSizeOptions,
+  pageSizeOptions = defaultPageSizeOptions,
   onPageSizeChange,
   className,
 }) => {
@@ -364,7 +370,8 @@ export const TablePagination: React.FC<{
           <Dropdown
             value={Number(pageSize)}
             onChange={onPageSizeChange}
-            options={pageSizeOptions!}
+            options={pageSizeOptions}
+            placeholder="Select page size"
           />
         </div>
       )}
@@ -372,7 +379,7 @@ export const TablePagination: React.FC<{
         <div className="hidden md:block">
           <p className="text-sm">
             Showing <b>{startIndex}</b> to <b>{endIndex}</b>{" "}
-            {totalItems && (
+            {totalItems !== undefined && (
               <>
                 of <b>{totalItems}</b>
               </>
