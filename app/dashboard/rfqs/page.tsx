@@ -119,6 +119,13 @@ export default function RfqsPage() {
   const canView = useCanView("rfq");
   const canUpdate = useCanUpdate("rfq");
 
+  const pageSizeOptions = [
+    { label: "10", value: 10 },
+    { label: "20", value: 20 },
+    { label: "50", value: 50 },
+    { label: "100", value: 100 }
+  ]
+
   return (
     <div className="flex min-h-min flex-col">
       <main className="grow">
@@ -301,7 +308,7 @@ export default function RfqsPage() {
             totalItems={totalItems}
             itemLabel="rfq orders"
             pageSize={limit}
-            pageSizeOptions={[10, 20, 50, 100]}
+            pageSizeOptions={pageSizeOptions}
             onPageSizeChange={handlePageSizeChange}
           />
         </div>
