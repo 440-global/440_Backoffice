@@ -102,6 +102,14 @@ export type AddCategoryForm = {
   status?: boolean;
 };
 
+export type AddSubCategoryForm = {
+  name: string,
+  categoryId: number,
+  description: string,
+  image?: string,
+  status: boolean
+}
+
 export type SubCategory = {
   id: number;
   name: string;
@@ -144,6 +152,14 @@ export type RelistData = {
 export type Type = {
   name: string,
   subCategoryId: number
+}
+
+export type ProductTypePayload = {
+  name: string,
+  categoryId: number | string,
+  subCategoryId: number | string,
+  description: string,
+  status: boolean
 }
 
 export type TypeDetails = {
@@ -1512,12 +1528,18 @@ export type PayMerchantStatus =
   | "COMPLETED"
   | "FAILED";
 
+export type PayMerchantSupplier = {
+  name: string;
+  channel: string;
+} & Record<string, unknown>;
+
 export type SinglePayMerchantResponse = {
   id: number;
   reference: string;
   merchantId: number;
   amountForeign: number;
   currency: string;
+  fundingSource: string,
   amountNaira: number;
   totalPayableNaira: number;
   fx: {
@@ -1525,16 +1547,7 @@ export type SinglePayMerchantResponse = {
     lockedAt: string;
     feeNaira: number;
   };
-  supplier: {
-    channel: string;
-    name: string;
-    bank: {
-      accountNumber: string;
-      accountHolder: string;
-      bankName: string;
-      swift: string;
-    };
-  };
+  supplier: PayMerchantSupplier;
   attachments: AttachmentType[];
   status: PayMerchantStatus;
   riskFlags: {
@@ -1557,13 +1570,13 @@ export type SinglePayMerchantResponse = {
 export type PayMerchantResponse = {
   success: boolean;
   message: string;
-  data: SinglePayMerchantResponse[];
-  meta: {
-    total: number;
+  data: {
+    rows: SinglePayMerchantResponse[];
+    count: number;
     page: number;
     limit: number;
     totalPages: number;
-  };
+  }
 };
 
 export type PayMerchantParams = {

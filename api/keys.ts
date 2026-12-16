@@ -13,6 +13,9 @@ export const qk = {
     byCategory: (categoryId: number | string) => ["sub-category", "by-category", categoryId] as const,
     one: (id: number | string) => ["sub-category", "one", id] as const,
   },
+  subCategories: {
+    all: ["sub-categories"] as const,
+  },
   bales: {
     all: ["bales"] as const,
     detail: (id: number | string) => ["bales", id] as const,

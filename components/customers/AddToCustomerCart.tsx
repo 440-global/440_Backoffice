@@ -5,7 +5,7 @@ import { useToast } from '../ui/toast/ToastContext'
 import { Button, FileUpload, Input } from '../ui'
 import { useAddToCart } from '@/api/cart'
 import { useGetSuppliers } from '@/api/supplier'
-import { useGetCategories, useGetProductTypes, useGetSubCategory } from '@/api/product'
+import { useGetCategories, useGetSubCatProductTypes, useGetSubCategory } from '@/api/product'
 import { currencies } from "@/lib/currencies";
 import { useGetBales } from '@/api/bales'
 import { truncateText } from '@/lib/funcs'
@@ -136,7 +136,7 @@ const AddToCustomerCart = ({ onSuccess, customerInfo, customerId }: Props) => {
   const { data: suppliers, isPending: isSuppliersPending } = useGetSuppliers({enabled: isFetchSups});
   const { data: cats, isPending: isCatPending } = useGetCategories({enabled: isFetchCats});
   const { data: subCats, isPending: isSubCatPending } = useGetSubCategory(formValues.product.categoryId);
-  const { data: productTypes, isPending: isTypesPending } = useGetProductTypes(formValues.product.subCategoryId);
+  const { data: productTypes, isPending: isTypesPending } = useGetSubCatProductTypes(formValues.product.subCategoryId);
   const { data: bales, isPending: isBalesPending, error: baleError } = useGetBales({search: searchTerm});
 
   const baleData = bales?.data ?? [];

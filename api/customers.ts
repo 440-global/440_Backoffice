@@ -42,3 +42,13 @@ export const useSendWelcomeEmail = () =>
     invalidate: [qk.customers.all],
     successMessage: "Welcome email sent",
   });
+
+export const useGetCustomer = (customerId: number) => {
+  return useQuery({
+    queryKey: [...qk.customers.all, customerId],
+    queryFn: async () => {
+      const res = await http.get(`/admin/customers/${customerId}`);
+      return res.data.data;
+    },
+  });
+};

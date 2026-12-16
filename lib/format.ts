@@ -23,8 +23,8 @@ export const fmtMoney = (n: number | undefined | null, currency?: string | null)
   return symbol.length <= 2 ? `${symbol}${amount}` : `${symbol} ${amount}`;
 };
 
-export const fmtDate = (iso: string | null | undefined): string => {
-  if (!iso) return "—";
+export const fmtDate = (iso: unknown): string => {
+  if (typeof iso !== "string") return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("en-NG", { dateStyle: "medium" });

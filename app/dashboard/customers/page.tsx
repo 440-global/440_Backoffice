@@ -22,8 +22,9 @@ import {
   TableRow,
 } from "@/components/ui/table/TableWrapper";
 import AddCustomer from "@/components/customers/AddCustomer";
-import { useCan, useCanCreate, useCanManage, useCanUpdate } from "@/hooks/use-can";
+import { useCan, useCanCreate, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
 import AddCustomerOrder from "@/components/customers/AddCustomerOrder";
+import ViewCustomer from "@/components/customers/ViewCustomer";
 
 type Props = {};
 
@@ -32,7 +33,7 @@ const defaultFilters: CustomerParams = {
 };
 
 const CustomersPage = (props: Props) => {
-  const [modalType, setModalType] = useState<"add" | "order" | "cart" | null>(null);
+  const [modalType, setModalType] = useState<"add" | "order" | "cart" | "view" | null>(null);
   const [selectedCustomerID, setSelectedCustomerID] = useState<number | null>(null);
   const [selectedCustomerInfo, setSelectedCustomerInfo] = useState<{name?: string; email: string; phone?: string} | null>(null);
   const [filters, setFilters] = useState<CustomerParams>(defaultFilters);
@@ -53,6 +54,7 @@ const CustomersPage = (props: Props) => {
   const canCreate = useCanCreate("customers");
   const canCreateOrders = useCanCreate("orders");
   const canUpdate = useCanUpdate("customers");
+  const canView = useCanView("customers");
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -65,23 +67,6 @@ const CustomersPage = (props: Props) => {
 
     return () => clearTimeout(timeout);
   }, [tempFilters.q]);
-
-  const handleApply = () => {
-    setFilters({
-      ...tempFilters,
-      page: 1,
-    });
-  };
-
-  const handleClear = () => {
-    setTempFilters({
-      ...defaultFilters,
-    });
-
-    setFilters({
-      ...defaultFilters,
-    });
-  };
 
   return (
     <>
@@ -121,12 +106,11 @@ const CustomersPage = (props: Props) => {
       >
         <TableHeader>
           <TableRow>
-            <TableColumn>ID</TableColumn>
             <TableColumn>Name</TableColumn>
             <TableColumn>Email</TableColumn>
             <TableColumn>Phone</TableColumn>
             <TableColumn>Shop Name</TableColumn>
-            <TableColumn>Account Source</TableColumn>
+            {/* <TableColumn>Account Source</TableColumn> */}
             <TableColumn>Must Change Password</TableColumn>
             {/* <TableColumn>Welcome Sent</TableColumn> */}
             <TableColumn>Actions</TableColumn>
@@ -146,12 +130,11 @@ const CustomersPage = (props: Props) => {
         >
           {customers?.map((customer) => (
             <TableRow key={customer.id} className="bg-(--surface)">
-              <TableCell>{customer.id}</TableCell>
               <TableCell>{customer.name}</TableCell>
               <TableCell>{customer.email}</TableCell>
               <TableCell>{customer.phone}</TableCell>
               <TableCell>{customer.shopName}</TableCell>
-              <TableCell>{customer.accountSource}</TableCell>
+              {/* <TableCell>{customer.accountSource}</TableCell> */}
               <TableCell>
                 {customer.mustChangePassword == false ? "No" : "Yes"}
               </TableCell>
@@ -163,6 +146,17 @@ const CustomersPage = (props: Props) => {
               <TableCell>
                 <ActionDropdown
                   actions={[
+                    ...(canView
+                      ? [
+                          {
+                            label: "View customer",
+                            onClick: () => {
+                              setSelectedCustomerID(customer.id);
+                              setModalType("view");
+                            },
+                          },
+                        ]
+                      : []),
                     // Only a customer an admin created, who has not logged in yet, has a welcome to resend.
                     ...(canUpdate && customer.accountSource === "ADMIN" && customer.mustChangePassword
                       ? [
@@ -261,6 +255,17 @@ const CustomersPage = (props: Props) => {
           isOpen={true}
         >
           <AddCustomer onSuccess={() => setModalType(null)} />
+        </MyModal>
+      )}
+
+      {modalType === "view" && selectedCustomerID && (
+        <MyModal
+          title="View customer"
+          onClose={() => {}}
+          onXClose={() => setModalType(null)}
+          isOpen={true}
+        >
+          < ViewCustomer customerId={selectedCustomerID} />
         </MyModal>
       )}
     </>

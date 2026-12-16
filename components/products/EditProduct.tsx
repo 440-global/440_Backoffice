@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { RiErrorWarningFill, RiLoader5Line } from "react-icons/ri";
 import { AmountInput, Button, FileUpload, Input, Switch } from "../ui";
 import { currencies } from "@/lib/currencies";
-import { useEditProduct, useGetPurchaseOptions, useSavePurchaseOptions, type SavedPurchaseOptions, useGetSingleProduct, useGetSubCategories, useGetProductTypes } from "@/api/product";
+import { useEditProduct, useGetPurchaseOptions, useSavePurchaseOptions, type SavedPurchaseOptions, useGetSingleProduct, useGetSubCategories, useGetSubCatProductTypes } from "@/api/product";
 import { useGetSuppliers } from "@/api/supplier";
 import PurchaseOptionsStep from "./PurchaseOptionsStep";
 import { useCan } from "@/hooks/use-can";
@@ -70,7 +70,7 @@ const EditProductFields = ({
 
   const { data: suppliers } = useGetSuppliers({ enabled: true });
   const { data: subCategories } = useGetSubCategories();
-  const { data: productTypes } = useGetProductTypes(values.subCategoryId);
+  const { data: productTypes } = useGetSubCatProductTypes(values.subCategoryId);
   const supplier = suppliers?.find((sup: SupplierDetails) => sup.id === product.supplierId);
   const supplierOptions = supplier
     ? [{ label: supplier.clubCode ? `${supplier.name} (${supplier.clubCode})` : supplier.name, value: String(supplier.id) }]

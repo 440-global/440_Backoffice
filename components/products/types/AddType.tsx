@@ -1,55 +1,122 @@
-"use client"
+"use client";
 
-import { useCreateType } from "@/api/product"
-import { Button, Input } from "@/components/ui"
-import { useToast } from "@/components/ui/toast/ToastContext"
-import { Type } from "@/types/types"
-import { AxiosError } from "axios"
-import { FormEvent, useState } from "react"
+import {
+  useCreateType,
+  useGetCategories,
+  useGetSubCategory,
+} from "@/api/product";
+import { Button, Input, Switch } from "@/components/ui";
+import { useToast } from "@/components/ui/toast/ToastContext";
+import { useNestedForm } from "@/hooks/use-nested-form";
+import {
+  CategoryDetails,
+  ProductTypePayload,
+  SubCategory,
+  Type,
+} from "@/types/types";
+import { AxiosError } from "axios";
+import { FormEvent, useEffect, useState } from "react";
 
 type Props = {
-  subCategoryId: number
-  onSuccess?: () => void
-}
+  subCategoryId?: number;
+  categoryId?: number;
+  onSuccess?: () => void;
+};
 
-const AddType = ({ subCategoryId, onSuccess }: Props) => {
-  const [name, setName] = useState('');
-  const [types, setTypes] = useState<Type[]>([]);
+const defaultValues: ProductTypePayload = {
+  name: "",
+  categoryId: 0,
+  subCategoryId: 0,
+  description: "",
+  status: false,
+};
+
+const AddType = ({ subCategoryId, categoryId, onSuccess }: Props) => {
+  const [types, setTypes] = useState<ProductTypePayload[]>([]);
+  const [isFetchCats, setIsFetchCats] = useState(false);
+
+  const { formValues, setFormValues, handleChange } =
+    useNestedForm<ProductTypePayload>(defaultValues);
   const { toast } = useToast();
-
   const { mutateAsync: addType, isPending: isTypePending } = useCreateType();
+  const { data: cats } = useGetCategories({ enabled: isFetchCats });
+  const { data: subCats } = useGetSubCategory(Number(formValues.categoryId));
 
-  // Stage the current name into the types array
+  useEffect(() => {
+    if (subCategoryId && categoryId) {
+      setFormValues({
+        name: "",
+        categoryId: categoryId,
+        subCategoryId: subCategoryId,
+        description: "",
+        status: false,
+      });
+    }
+  }, [subCategoryId, categoryId]);
+
+  // Clear the per-type fields but keep the selected category/sub-category
+  const resetTypeFields = () =>
+    setFormValues((prev) => ({
+      ...defaultValues,
+      categoryId: prev.categoryId,
+      subCategoryId: prev.subCategoryId,
+    }));
+
+  // Stage the current form values into the types array
   const handleAddToList = (e: FormEvent) => {
     e.preventDefault();
 
-    const trimmed = name.trim();
+    const trimmed = formValues.name.trim();
+    const catId = Number(formValues.categoryId);
+    const subCatId = Number(formValues.subCategoryId);
 
-    if (trimmed === '') {
+    if (trimmed === "") {
       toast({
         variant: "warning",
         title: "Warning",
         description: "Fill in the name field",
-        duration: 2000
+        duration: 2000,
+      });
+      return;
+    }
+
+    if (!catId || !subCatId) {
+      toast({
+        variant: "warning",
+        title: "Warning",
+        description: "Select a category and sub-category",
+        duration: 2000,
       });
       return;
     }
 
     const isDuplicate = types.some(
-      (t) => t.name.toLowerCase() === trimmed.toLowerCase(),
+      (t) =>
+        t.subCategoryId === subCatId &&
+        t.name.toLowerCase() === trimmed.toLowerCase(),
     );
     if (isDuplicate) {
       toast({
         variant: "warning",
         title: "Duplicate type",
         description: `"${trimmed}" is already in the list`,
-        duration: 2000
+        duration: 2000,
       });
       return;
     }
 
-    setTypes((prev) => [...prev, { name: trimmed, subCategoryId }]);
-    setName('');
+    setTypes((prev) => [
+      ...prev,
+      {
+        name: trimmed,
+        categoryId: catId,
+        subCategoryId: subCatId,
+        description: formValues.description?.trim() ?? "",
+        status: !!formValues.status,
+      },
+    ]);
+
+    resetTypeFields();
   };
 
   const handleRemove = (index: number) => {
@@ -63,7 +130,7 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
         variant: "warning",
         title: "No types",
         description: "Add at least one type to the list first",
-        duration: 2000
+        duration: 2000,
       });
       return;
     }
@@ -77,18 +144,18 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
           title: "Success",
           description:
             types.length === 1 ? "Type added" : `${types.length} types added`,
-          duration: 2000
+          duration: 2000,
         });
 
         setTypes([]);
-        setName('');
+        resetTypeFields();
         onSuccess?.();
       } else {
         toast({
           variant: "danger",
           title: "Error",
           description: "Something went wrong",
-          duration: 2000
+          duration: 2000,
         });
       }
     } catch (error: unknown) {
@@ -104,6 +171,15 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
     }
   };
 
+  const categoryOptions = cats?.map((cat: CategoryDetails) => ({
+    label: cat.name,
+    value: String(cat.id),
+  }));
+  const subCategoryOptions = subCats?.map((sub: SubCategory) => ({
+    label: sub.name,
+    value: String(sub.id),
+  }));
+
   return (
     <div className="pb-20">
       <form onSubmit={handleAddToList}>
@@ -113,9 +189,55 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
           placeholder="Enter type name"
           tag="Type Name"
           name="name"
-          value={name}
-          handler={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
+          value={formValues.name}
+          handler={handleChange}
         />
+
+        {!categoryId && (
+          <Input
+            element="select"
+            placeholder="Select a category"
+            tag="Category"
+            name="categoryId"
+            value={formValues.categoryId}
+            handler={handleChange}
+            selectOptions={categoryOptions}
+            onFocus={() => setIsFetchCats(true)}
+            required
+          />
+        )}
+
+        {!subCategoryId && (
+          <Input
+            element="select"
+            placeholder="Select a sub-category"
+            tag="Sub-category"
+            name="subCategoryId"
+            value={formValues.subCategoryId}
+            handler={handleChange}
+            selectOptions={subCategoryOptions}
+            required
+          />
+        )}
+
+        <Input
+          element="textarea"
+          placeholder="Enter description"
+          tag="Description"
+          name="description"
+          value={formValues.description}
+          handler={handleChange}
+          optional
+        />
+
+        <div className="flex items-center justify-between mb-4 py-2">
+          <span className="text-sm font-medium">Visibility</span>
+          <Switch
+            label="Visibility"
+            checked={formValues.status!}
+            onChange={(v) => setFormValues((prev) => ({ ...prev, status: v }))}
+          />
+        </div>
 
         <Button primary className="rounded-xl!" disabled={isTypePending}>
           Add to Type List
@@ -133,9 +255,15 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
                 key={`${type.name}-${index}`}
                 className="flex items-center justify-between gap-3 rounded-xl border border-(--table-border) p-3"
               >
-                <p className="min-w-0 truncate text-sm font-medium">
-                  {type.name}
-                </p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{type.name}</p>
+                  {type.description && (
+                    <p className="truncate text-xs text-gray-500">{type.description}</p>
+                  )}
+                  <p className="text-xs text-gray-500">
+                    {type.status ? "Visible" : "Hidden"}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => handleRemove(index)}
@@ -163,7 +291,7 @@ const AddType = ({ subCategoryId, onSuccess }: Props) => {
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default AddType
+export default AddType;

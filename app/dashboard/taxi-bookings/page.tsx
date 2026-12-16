@@ -219,7 +219,7 @@ const TaxiBookingsPage = () => {
         totalItems={totalItems}
         itemLabel="bookings"
         pageSize={limit}
-        pageSizeOptions={[10, 20, 50, 100]}
+        // pageSizeOptions={[10, 20, 50, 100]}
         onPageSizeChange={(size) => {
           setLimit(size);
           setPage(1);

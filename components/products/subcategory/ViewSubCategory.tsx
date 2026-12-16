@@ -1,5 +1,5 @@
 "use client"
-import { useGetProductTypes, useGetSubCat } from '@/api/product'
+import { useGetSubCatProductTypes, useGetSubCat } from '@/api/product'
 import MyModal from '@/components/dashboard/Modal'
 import { SubCategoryDeets, TypeDetails } from '@/types/types'
 import { useState } from 'react'
@@ -21,8 +21,9 @@ const formatDate = (date: string) =>
   })
 
 const ViewSubCategory = ({ categoryId }: Props) => {
-  const { data: catTypes, isPending: isTypePending } = useGetProductTypes(Number(categoryId));
+  const { data: catTypes, isPending: isTypePending } = useGetSubCatProductTypes(Number(categoryId));
   const { data: cat, isPending: isCatPending } = useGetSubCat(categoryId);
+  const [parentCatID, setParentCatID] = useState<number | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedTypeID, setSelectedTypeID] = useState<number | null>(null);
@@ -109,7 +110,10 @@ const ViewSubCategory = ({ categoryId }: Props) => {
             </p>
           </div>
           <Button
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => {
+              setAddModalOpen(true);
+              setParentCatID(subCategory.categoryId);
+            }}
             className="bg-(--primary) text-white hover:bg-(--primary-accent)"
           >
             <RiAddFill className="text-lg" />
@@ -175,11 +179,15 @@ const ViewSubCategory = ({ categoryId }: Props) => {
         )
       }
 
-      <MyModal isOpen={addModalOpen} onClose={() => setAddModalOpen(false)} title="Add Product Type">
-        <AddType
-          subCategoryId={categoryId}
-        />
-      </MyModal>
+      {
+        parentCatID && addModalOpen && 
+        <MyModal isOpen={addModalOpen} onClose={() => setAddModalOpen(false)} title="Add Product Type">
+          <AddType
+            subCategoryId={categoryId}
+            categoryId={parentCatID}
+          />
+        </MyModal>
+      }
     </div>
   )
 }
