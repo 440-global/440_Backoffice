@@ -26,6 +26,7 @@ import { PRODUCT_VISIBILITIES } from "@/lib/enums";
 import { useCan, useCanManage } from "@/hooks/use-can";
 import PurchaseOptionsStep from "./PurchaseOptionsStep";
 import VariantsStep, { type ColorType } from "./VariantsStep";
+import { RichTextEditor } from "../ui/text-editor";
 
 export type AddProductInitialDraft = {
   name?: string;
@@ -319,7 +320,12 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
             <Input element="select" placeholder="Select a category" tag="Category" name="categoryId" value={general.categoryId} handler={handleChange} selectOptions={categoryOptions} onFocus={() => setIsFetchCats(true)} required />
             <Input element="select" placeholder="Select a sub-category" tag="Sub-category" name="subCategoryId" value={general.subCategoryId} handler={handleChange} selectOptions={subCategoryOptions} required error={fieldErrors["product.subCategoryId"]} />
             <Input element="select" placeholder="Select a product type" tag="Product type" name="productTypeId" value={general.productTypeId} handler={handleChange} selectOptions={typeOptions} required error={fieldErrors["product.productTypeId"]} />
-            <Input element="textarea" placeholder="Enter description" tag="Product description" name="description" value={general.description} handler={handleChange} optional />
+            {/* <Input element="textarea" placeholder="Enter description" tag="Product description" name="description" value={general.description} handler={handleChange} optional /> */}
+            <RichTextEditor
+              tag="Product Description"
+              value={general.description}
+              onChange={(html) => setGeneral((f) => ({ ...f, description: html }))}
+            />
 
             {!isTelegramDraft && (
               <Input element="input" input_type="radio" tag="Who can see it" name="visibility" value={general.visibility} radioOptions={[...PRODUCT_VISIBILITIES]} handler={handleChange} required />
