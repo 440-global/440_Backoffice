@@ -11,6 +11,7 @@ import { useCan } from "@/hooks/use-can";
 import { getApiError, issuesByField } from "@/lib/api-error";
 import { PRODUCT_VISIBILITIES } from "@/lib/enums";
 import type { EditProductForm, ProductPurchaseOptions, ProductVisibility, SingleProduct, SubCategory, SupplierDetails, TypeDetails } from "@/types/types";
+import { RichTextEditor } from "../ui/text-editor";
 
 type Props = {
   productId: number;
@@ -179,7 +180,12 @@ const EditProductFields = ({
           <Input element="select" placeholder="Supplier" tag="Supplier" name="supplierId" value={String(product.supplierId)} handler={() => {}} selectOptions={supplierOptions} disabled helperText="A product's supplier cannot be changed." />
           <Input element="select" placeholder="Select a sub-category" tag="Sub-category" name="subCategoryId" value={String(values.subCategoryId || "")} handler={handleChange} selectOptions={subCategoryOptions} required error={fieldErrors.subCategoryId} />
           <Input element="select" placeholder="Select a product type" tag="Product type" name="productTypeId" value={String(values.productTypeId || "")} handler={handleChange} selectOptions={typeOptions} required error={fieldErrors.productTypeId} />
-          <Input element="textarea" placeholder="Enter description" tag="Product description" name="description" value={values.description} handler={handleChange} optional error={fieldErrors.description} />
+          {/* <Input element="textarea" placeholder="Enter description" tag="Product description" name="description" value={values.description} handler={handleChange} optional error={fieldErrors.description} /> */}
+          <RichTextEditor
+            tag="Product Description"
+            value={values.description}
+            onChange={(html) => setValues((f) => ({ ...f, description: html }))}
+          />
 
           <div className="flex items-center justify-between mb-4 py-2">
             <span className="text-sm font-medium">Special product</span>
