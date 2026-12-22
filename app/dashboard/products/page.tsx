@@ -198,6 +198,27 @@ const Products = () => {
     reset();
   };
 
+  const activeFilters = (
+    filterBySupplier
+      ? ["supplier", statusFilter !== "all" && "special status"]
+      : [
+          queryParams.search && "search",
+          queryParams.supplierId && "supplier",
+          queryParams.categoryId && "category",
+          queryParams.subCategoryId && "sub-category",
+          queryParams.productTypeId && "product type",
+          statusFilter !== "all" && "special status",
+        ]
+  ).filter(Boolean) as string[];
+  
+  const hasActiveFilters = activeFilters.length > 0;
+  
+  const emptyMessage = !hasActiveFilters
+    ? "No products returned from the server."
+    : filterBySupplier && activeFilters.length === 1
+      ? "This supplier does not currently have any products registered."
+      : `No products match the selected ${activeFilters.join(", ")}.`;
+
   return (
     <>
       <div className="flex justify-between items-center mb-6">
@@ -329,20 +350,21 @@ const Products = () => {
             <div className="min-h-75 flex justify-center items-center flex-col gap-4 text-center">
               <TbBoxOff size={48} className="text-(--primary)" />
               <div className="w-3/4">
-                <h2 className="text-xl font-bold">No products</h2>
-                <p>
-                  {filterBySupplier
-                    ? "This supplier does not currently have any products registered."
-                    : "No products returned from the server."}
-                </p>
-                {!filterBySupplier && (
-                  <Link
-                    href="/dashboard/suppliers"
-                    className="mt-3 inline-block"
-                  >
-                    <Button primary>Browse suppliers</Button>
-                  </Link>
-                )}
+                <h2 className="text-xl font-bold">
+                  {hasActiveFilters ? "No matching products" : "No products"}
+                </h2>
+                <p>{emptyMessage}</p>
+          
+                <div className="mt-3 flex justify-center gap-2">
+                  {hasActiveFilters && (
+                    <Button onClick={clearParams}>Clear filters</Button>
+                  )}
+                  {(filterBySupplier || !hasActiveFilters) && (
+                    <Link href="/dashboard/suppliers">
+                      <Button primary>Browse suppliers</Button>
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           }
