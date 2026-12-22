@@ -365,7 +365,7 @@ export const TablePagination: React.FC<{
       className={`flex items-center ${onPageSizeChange ? "justify-between" : "justify-end"}  bg-(--table-border) py-2 px-4 rounded-xl mt-3 ${className || ""}`}
     >
       {onPageSizeChange && (
-        <div className="flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2">
           <span>Rows per page:</span>
           <Dropdown
             value={Number(pageSize)}

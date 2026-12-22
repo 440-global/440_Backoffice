@@ -118,6 +118,12 @@ const SubCategories = () => {
                             setModalType('view');
                           },
                         },
+                        {
+                          label: "View products",
+                          onClick: () => {
+                            window.location.href = `/dashboard/products?subCategoryId=${category.id}`;
+                          },
+                        },
                       ] : []),
                       ...(canUpdate ? [
                         {

@@ -102,7 +102,7 @@ const ProductType = () => {
   const canUpdate = useCanUpdate("catalog");
   const canCreate = useCanCreate("catalog");
   const canDelete = useCanDelete("catalog");
-  const canManage = useCanManage("catalog");
+  const canView = useCanView("catalog");
 
   return (
     <>
@@ -149,6 +149,16 @@ const ProductType = () => {
               <TableCell>
                 <ActionDropdown
                   actions={[
+                    ...(canView
+                      ? [
+                          {
+                            label: "View products",
+                            onClick: () => {
+                              window.location.href = `/dashboard/products?productTypeId=${type.id}`;
+                            },
+                          },
+                        ]
+                      : []),
                     ...(canUpdate
                       ? [
                           {

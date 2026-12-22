@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table/TableWrapper";
+import DOMPurify from "isomorphic-dompurify";
 
 type Props = {
   productId: number;
@@ -56,6 +57,11 @@ const ViewProduct = ({ productId }: Props) => {
 
   const currencySymbol = product.currency || "\u20a6";
   const activeImageSrc = product.images?.[activeImage] ?? product.images?.[0];
+
+  const clean = DOMPurify.sanitize(product.description, {
+    ALLOWED_TAGS: ["p", "br", "strong", "em", "ul", "ol", "li"],
+    ALLOWED_ATTR: [],
+  });
 
   return (
     <div>
@@ -149,9 +155,10 @@ const ViewProduct = ({ productId }: Props) => {
       {/* Description */}
       <div className="my-4">
         <h4 className="text-xl font-bold">Description</h4>
-        <p className="text-(--muted) whitespace-pre-line">
-          {product.description}
-        </p>
+        <div
+          className="text-sm [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+          dangerouslySetInnerHTML={{ __html: clean }}
+        />
       </div>
 
       {/* Status / stock info */}

@@ -13,20 +13,21 @@ import { Table, TableBody, TableCell, TableColumn, TableHeader, TablePagination,
 import { useToast } from '@/components/ui/toast/ToastContext'
 import { CategoryDetails, ProductFilters, SingleProduct, SubCategory, SupplierDetails, TypeDetails } from '@/types/types'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { RiAddFill, RiDeleteBinLine, RiEdit2Line, RiEye2Line, RiFilterLine, RiGlobalFill, RiMore2Fill, RiStackFill, RiTelegram2Fill } from 'react-icons/ri'
+import { RiAddFill, RiDeleteBinLine, RiEdit2Line, RiEraserLine, RiEye2Line, RiFilterLine, RiGlobalFill, RiMore2Fill, RiStackFill, RiTelegram2Fill } from 'react-icons/ri'
 import { TbBoxOff } from "react-icons/tb";
 import { useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from '@/hooks/use-can'
 import { useDraftFilters } from '@/hooks/use-draft-filters'
 import { useGetSuppliers } from '@/api/supplier'
 import FilterDrawer from '@/components/ui/filter_drawer'
+import { useQueryClient } from '@tanstack/react-query'
 
 type ProductDrawerFilters = Omit<ProductFilters, "page" | "limit">
 
 const defaultFilters: ProductDrawerFilters = {
   search: '',
-  category: 0,
+  categoryId: 0,
   productTypeId: 0,
   supplierId: 0,
 }
@@ -40,6 +41,32 @@ const Products = () => {
     const num = Number(raw);
     return Number.isFinite(num) && num > 0 ? num : null;
   }, [searchParams]);
+  
+  const categoryId = useMemo(() => {
+    const raw = searchParams.get("categoryId");
+    if (!raw) return null;
+
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }, [searchParams]);
+
+  const subCategoryId = useMemo(() => {
+    const raw = searchParams.get("subCategoryId");
+    if (!raw) return null;
+
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }, [searchParams]);
+
+  const productTypeId = useMemo(() => {
+    const raw = searchParams.get("productTypeId");
+    if (!raw) return null;
+
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? num : null;
+  }, [searchParams]);
+
+  const router = useRouter();
 
   // Filters
   const {
@@ -59,7 +86,7 @@ const Products = () => {
   const [selectedSubCatID, setSelectedSubCatID] = useState<number | null>(null);
   const { data: suppliers } = useGetSuppliers({ enabled: isFetchSups });
   const { data: cats } = useGetCategories({ enabled: isFetchCats });
-  const { data: subCats } = useGetSubCategory(Number(draft.category));
+  const { data: subCats } = useGetSubCategory(Number(draft.categoryId));
   const { data: productTypes } = useGetSubCatProductTypes(Number(selectedSubCatID));
   const [selectedProductId, setSelectedProductId] = useState<number | null>(
     null,
@@ -76,13 +103,21 @@ const Products = () => {
   const [limit, setLimit] = useState(20);
 
   const queryParams = useMemo<ProductFilters>(
-    () => ({ ...applied, page, limit }),
-    [applied, page, limit],
+    () => ({
+      ...applied,
+      categoryId: applied.categoryId || categoryId || 0,
+      subCategoryId: applied.subCategoryId || subCategoryId || 0,
+      productTypeId: applied.productTypeId || productTypeId || 0,
+      page,
+      limit,
+    }),
+    [applied, categoryId, subCategoryId, productTypeId, page, limit],
   );
 
   const { mutate: deleteProduct } = useDeleteProduct();
 
   const filterBySupplier = supplierId !== null;
+  const hasNoFilterParams = supplierId === null && categoryId === null && subCategoryId === null && productTypeId === null;
 
   // Only fire the "all products" request when we're not filtering by supplier
   const allProductsQuery = useGetAllProducts(queryParams, !filterBySupplier);
@@ -153,6 +188,36 @@ const Products = () => {
   const categoryOptions = cats?.map((cat: CategoryDetails) => ({ label: cat.name, value: String(cat.id) }));
   const subCategoryOptions = subCats?.map((sub: SubCategory) => ({ label: sub.name, value: String(sub.id) }));
   const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
+
+  const queryClient = useQueryClient();
+
+  const clearParams = () => {
+    router.replace("/dashboard/products");
+    setPage(1);
+    queryClient.invalidateQueries({ queryKey: ["products", "all"] });
+    reset();
+  };
+
+  const activeFilters = (
+    filterBySupplier
+      ? ["supplier", statusFilter !== "all" && "special status"]
+      : [
+          queryParams.search && "search",
+          queryParams.supplierId && "supplier",
+          queryParams.categoryId && "category",
+          queryParams.subCategoryId && "sub-category",
+          queryParams.productTypeId && "product type",
+          statusFilter !== "all" && "special status",
+        ]
+  ).filter(Boolean) as string[];
+  
+  const hasActiveFilters = activeFilters.length > 0;
+  
+  const emptyMessage = !hasActiveFilters
+    ? "No products returned from the server."
+    : filterBySupplier && activeFilters.length === 1
+      ? "This supplier does not currently have any products registered."
+      : `No products match the selected ${activeFilters.join(", ")}.`;
 
   return (
     <>
@@ -241,7 +306,18 @@ const Products = () => {
         </Card>
       </div>
 
-      <div className="flex justify-self-end mb-2">
+      <div className="flex justify-self-end gap-2 mb-2">
+        {
+          !hasNoFilterParams && (
+            <Button
+              className="py-2! px-4! rounded-lg! gap-1! bg-red-500"
+              onClick={clearParams}
+            >
+              <RiEraserLine />
+              Clear Params
+            </Button>
+          )
+        }
         <Button onClick={openDrawer} className="py-2! px-4! rounded-lg! gap-1!">
           <RiFilterLine />
           Filters{countActive(applied) > 0 && ` (${countActive(applied)})`}
@@ -274,20 +350,21 @@ const Products = () => {
             <div className="min-h-75 flex justify-center items-center flex-col gap-4 text-center">
               <TbBoxOff size={48} className="text-(--primary)" />
               <div className="w-3/4">
-                <h2 className="text-xl font-bold">No products</h2>
-                <p>
-                  {filterBySupplier
-                    ? "This supplier does not currently have any products registered."
-                    : "No products returned from the server."}
-                </p>
-                {!filterBySupplier && (
-                  <Link
-                    href="/dashboard/suppliers"
-                    className="mt-3 inline-block"
-                  >
-                    <Button primary>Browse suppliers</Button>
-                  </Link>
-                )}
+                <h2 className="text-xl font-bold">
+                  {hasActiveFilters ? "No matching products" : "No products"}
+                </h2>
+                <p>{emptyMessage}</p>
+          
+                <div className="mt-3 flex justify-center gap-2">
+                  {hasActiveFilters && (
+                    <Button onClick={clearParams}>Clear filters</Button>
+                  )}
+                  {(filterBySupplier || !hasActiveFilters) && (
+                    <Link href="/dashboard/suppliers">
+                      <Button primary>Browse suppliers</Button>
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           }
@@ -425,8 +502,8 @@ const Products = () => {
           element="select" 
           placeholder="Select a category" 
           tag="Category" 
-          name="category" 
-          value={draft.category!} 
+          name="categoryId" 
+          value={draft.categoryId!} 
           handler={handleChange} 
           selectOptions={categoryOptions} 
           onFocus={() => setIsFetchCats(true)}
