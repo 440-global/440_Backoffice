@@ -158,6 +158,12 @@ const Categories = () => {
                               setModalType("view");
                             },
                           },
+                          {
+                            label: "View products",
+                            onClick: () => {
+                              window.location.href = `/dashboard/products?categoryId=${category.id}`;
+                            },
+                          }
                         ]
                       : []),
                     ...(canUpdate

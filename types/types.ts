@@ -257,7 +257,8 @@ export type ProductFilters = {
   search?: string;
   page: number;
   limit: number;
-  category?: number;
+  categoryId?: number;
+  subCategoryId?: number;
   productTypeId?: number;
   supplierId?: number;
   status?: "true" | "false";
