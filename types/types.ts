@@ -2612,3 +2612,103 @@ export type NavSection = { label?: string; links: NavLinkItem[] };
 
 export type PageTab = { title: string; href: string };
 export type PageTabGroup = { id: string; tabs: PageTab[] };
+
+// Pricing markups
+export type PricingSource =
+  | "GLOBAL"
+  | "DEFAULT"
+  | `CATEGORY:${number}`
+  | `SUBCATEGORY:${number}`;
+
+export type EffectivePricing = {
+  markupPercent: number;
+  markupSource: PricingSource;
+  oldPricePercent: number;
+  oldPriceSource: PricingSource;
+};
+
+export type PricingMarkupResponse = {
+  success: boolean,
+  data: {
+    configured: boolean,
+    global: {
+      markupPercent: number | null, 
+      oldPricePercent: number | null,
+      effective: EffectivePricing,
+      markupProducts: number | null
+    },
+    categories: { 
+      id: number, 
+      name: string, 
+      markupPercent: number | null, 
+      oldPricePercent: number | null,
+      effective: EffectivePricing,
+      markupProducts: number | null 
+    }[],
+    subcategories: { 
+      id: number, 
+      name: string, 
+      categoryId: number, 
+      markupPercent: number | null, 
+      oldPricePercent: number | null,
+      effective: EffectivePricing,
+      markupProducts: number | null 
+    }[]
+  }
+};
+
+export type GlobalMarkupForm = {
+  markupPercent: number,
+  oldPricePercent: number,
+  confirm: boolean
+}
+
+export type ScopeType = "GLOBAL" | "CATEGORY" | "SUBCATEGORY";
+export type MarkupStatus = "RUNNING" | "DONE" | "FAILED";
+
+export type MarkupRow = {
+  scopeType: ScopeType;
+  scopeId?: number;
+  name: string;
+  markupPercent: number | null;
+  oldPricePercent: number | null;
+  effective: EffectivePricing;
+  markupProducts: number | null;
+};
+
+export type MarkupPayload = Partial<GlobalMarkupForm>;
+
+export type MarkupHistoryParams = {
+  scopeType: ScopeType,
+  scopeId: number,
+  page: number
+  limit: number
+}
+
+export type SingleMarkupHistory = { 
+  id: number, 
+  scopeType: ScopeType, 
+  scopeId: number,
+  oldMarkupPercent: number, 
+  newMarkupPercent: number, 
+  oldOldPricePercent: null, 
+  newOldPricePercent: number,
+  adminId: number, 
+  status: MarkupStatus, 
+  affectedProducts: number, 
+  repricedProducts: number, 
+  repricedPools: number,
+  error: string | null, 
+  finishedAt: string, 
+  createdAt: string 
+}
+
+export type MarkupHistoryResponse = { 
+  "data": SingleMarkupHistory[],
+  meta: { 
+    page: number, 
+    limit: number, 
+    total: number, 
+    totalPages: number 
+  } 
+}
