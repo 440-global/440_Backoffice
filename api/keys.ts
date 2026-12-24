@@ -40,5 +40,9 @@ export const qk = {
   roles: {
     all: ['roles'] as const,
     detail: (id: number) => ["roles", id] as const
+  },
+  markups: {
+    all: ['markups'] as const,
+    global: ['markups', 'global'] as const
   }
 } as const;
