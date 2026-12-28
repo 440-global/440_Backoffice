@@ -33,7 +33,12 @@ import {
 import { fmtNgn } from "@/lib/format";
 import { BaleFilters, SingleBale, CategoryDetails } from "@/types/types";
 import React, { useMemo, useState } from "react";
-import { RiAddFill, RiArchive2Fill, RiArchiveLine, RiFilterLine } from "react-icons/ri";
+import {
+  RiAddFill,
+  RiArchive2Fill,
+  RiArchiveLine,
+  RiFilterLine,
+} from "react-icons/ri";
 import {
   useCanCreate,
   useCanDelete,
@@ -47,7 +52,7 @@ import * as Slider from "@radix-ui/react-slider";
 import { useGetCategories } from "@/api/product";
 
 type BaleDrawerFilters = Omit<BaleFilters, "page" | "limit">;
-const MAX_PRICE = 20_000_000; 
+const MAX_PRICE = 20_000_000;
 
 const defaultFilters: BaleDrawerFilters = {
   categories: [],
@@ -250,7 +255,14 @@ const Bales = () => {
               </TableCell>
               <TableCell>{bale?.slot}</TableCell>
               <TableCell>{bale?.filledSlot}</TableCell>
-              <TableCell>{fmtNgn(bale?.price)}</TableCell>
+              <TableCell>
+                <div className="flex flex-col items-start gap-1">
+                  <span>{fmtNgn(bale.price)}</span>
+                  {bale.priceOverridden && (
+                    <Badge variant="primary">Fixed price</Badge>
+                  )}
+                </div>
+              </TableCell>
               <TableCell>
                 <Badge variant={statusVariant(shownStatus(bale))}>
                   {labelize(shownStatus(bale))}
@@ -297,8 +309,11 @@ const Bales = () => {
                             onClick: async () => {
                               const ok = await confirm({
                                 title: "Relist this bale?",
-                                message:
-                                  "It starts again with no slots taken and ends in 1 to 3 days. This only works if nobody still has an unfinished order in it.",
+                                message: `It starts again with no slots taken and ends in 1 to 3 days. ${
+                                  bale.priceOverridden
+                                    ? "It keeps its fixed price."
+                                    : "It takes the product's current price."
+                                } This only works if nobody still has an unfinished order in it.`,
                               });
                               if (ok) relistBale({ id: bale.id });
                             },
@@ -382,8 +397,14 @@ const Bales = () => {
             <Slider.Track className="relative h-1 w-full bg-gray-300 rounded">
               <Slider.Range className="absolute h-full bg-(--primary)" />
             </Slider.Track>
-            <Slider.Thumb aria-label="Minimum price" className="block w-4 h-4 bg-(--primary) rounded-full" />
-            <Slider.Thumb aria-label="Maximum price" className="block w-4 h-4 bg-(--primary) rounded-full" />
+            <Slider.Thumb
+              aria-label="Minimum price"
+              className="block w-4 h-4 bg-(--primary) rounded-full"
+            />
+            <Slider.Thumb
+              aria-label="Maximum price"
+              className="block w-4 h-4 bg-(--primary) rounded-full"
+            />
           </Slider.Root>
           <div className="flex justify-between text-xs text-gray-700 mt-1">
             <span>&#8358;{priceRange.min.toLocaleString()}</span>

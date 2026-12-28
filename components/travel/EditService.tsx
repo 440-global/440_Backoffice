@@ -10,7 +10,7 @@ import type {
 } from "@/types/travel";
 import { TRAVEL_SERVICE_TYPES } from "@/types/travel";
 import { useNestedForm } from "@/hooks/use-nested-form";
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 
 type Props = {
   service: TravelService;
@@ -32,6 +32,7 @@ const EditService = ({ service, onSuccess }: Props) => {
 
   const { mutateAsync: patchService, isPending } = usePatchTravelService();
   const { toast } = useToast();
+  const { options: currencyOptions } = useCurrencies();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,7 +117,7 @@ const EditService = ({ service, onSuccess }: Props) => {
             name="currency"
             value={formValues.currency ?? ""}
             handler={handleChange}
-            selectOptions={currencies}
+            selectOptions={currencyOptions}
           />
         </div>
         <Input

@@ -43,6 +43,7 @@ export const qk = {
   },
   markups: {
     all: ['markups'] as const,
-    global: ['markups', 'global'] as const
+    global: ['markups', 'global'] as const,
+    history: ['markup-history'] as const
   }
 } as const;

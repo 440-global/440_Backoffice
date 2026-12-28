@@ -21,6 +21,8 @@ type DropdownProps<T extends string | number> = {
   name?: string;
   error?: boolean;
   onFocus?: () => void;
+  /** Adds a search box that filters the list. */
+  searchable?: boolean;
   "aria-describedby"?: string;
 };
 
@@ -36,9 +38,12 @@ function Dropdown<T extends string | number>({
   name,
   error,
   onFocus,
+  searchable,
   "aria-describedby": describedBy,
 }: DropdownProps<T>) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
 
   const normalized: DropdownOption<T>[] = options.map((opt) =>
@@ -48,6 +53,9 @@ function Dropdown<T extends string | number>({
   const selected = hasValue
     ? normalized.find((o) => String(o.value) === String(value))
     : undefined;
+
+  const term = query.trim().toLowerCase();
+  const filtered = normalized.filter((o) => o.label.toLowerCase().includes(term));
 
   useEffect(() => {
     if (!open) return;
@@ -65,15 +73,46 @@ function Dropdown<T extends string | number>({
     };
   }, [open]);
 
+  const toggle = () => {
+    setQuery("");
+    setActive(0);
+    setOpen((o) => !o);
+  };
+
+  const choose = (next: T) => {
+    onChange(next);
+    setOpen(false);
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault(); // don't submit the surrounding form
+      if (filtered[active]) choose(filtered[active].value);
+    }
+  };
+
   return (
-    <div ref={ref} className={cn("relative", wrapperClassName)}>
+    <div
+      ref={ref}
+      className={cn("relative", wrapperClassName)}
+      onBlur={(e) => {
+        // close when focus tabs away
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         id={id}
         name={name}
         disabled={disabled}
         onFocus={onFocus}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-invalid={!!error}
@@ -93,31 +132,51 @@ function Dropdown<T extends string | number>({
       </button>
 
       {open && (
-        <ul
-          role="listbox"
-          className="absolute z-10 mt-2 p-2 w-full max-h-60 overflow-auto bg-(--card) border border-(--table-border) rounded-md shadow-lg"
-        >
-          {normalized.map((opt) => {
-            const isSelected = String(opt.value) === String(value);
-            return (
-              <li
-                key={opt.value}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-                className={cn(
-                  "px-3 py-2 rounded hover:bg-slate-100 hover:text-(--muted) cursor-pointer",
-                  isSelected && "bg-(--primary)/10 text-(--primary)",
-                )}
-              >
-                {opt.label}
-              </li>
-            );
-          })}
-        </ul>
+        <div className="absolute z-10 mt-2 p-2 w-full bg-(--card) border border-(--table-border) rounded-md shadow-lg">
+          {searchable && (
+            <input
+              type="text"
+              autoFocus
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search..."
+              aria-label="Search options"
+              className="mb-2 w-full rounded border border-(--table-border) px-3 py-2 text-sm focus:outline-(--primary)"
+            />
+          )}
+          <ul
+            role="listbox"
+            className="max-h-60 overflow-auto"
+            onMouseDown={(e) => e.preventDefault()} // keeps focus so clicks register
+          >
+            {filtered.map((opt, i) => {
+              const isSelected = String(opt.value) === String(value);
+              return (
+                <li
+                  key={opt.value}
+                  role="option"
+                  aria-selected={isSelected}
+                  ref={searchable && i === active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+                  onClick={() => choose(opt.value)}
+                  className={cn(
+                    "px-3 py-2 rounded hover:bg-slate-100 hover:text-(--muted) cursor-pointer",
+                    searchable && i === active && "bg-(--elevated)",
+                    isSelected && "bg-(--primary)/10 text-(--primary)",
+                  )}
+                >
+                  {opt.label}
+                </li>
+              );
+            })}
+          </ul>
+          {filtered.length === 0 && (
+            <p className="px-3 py-2 text-sm text-(--muted)">No matches</p>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import { useGetRates } from "@/api/rates";
+
 export const currencies = [
   {
     label: "CNY (Chinese Yuan)",
@@ -35,3 +37,21 @@ export const currenciesShort = [
     value: "GBP",
   },
 ];
+
+const NGN = { label: "NGN (Nigerian Naira)", value: "NGN" };
+
+export const useCurrencies = () => {
+  const { data: rates, isPending, isError } = useGetRates();
+
+  const options = [
+    NGN,
+    ...(rates ?? [])
+      .filter((r) => r.Short_Name !== "NGN")
+      .map((r) => ({
+        label: `${r.Short_Name} (${r.Name})`,
+        value: r.Short_Name,
+      })),
+  ];
+
+  return { options, isPending, isError };
+};

@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/toast/ToastContext";
 import type { CreateTravelServiceBody, TravelServiceType } from "@/types/travel";
 import { TRAVEL_SERVICE_TYPES } from "@/types/travel";
 import { useNestedForm } from "@/hooks/use-nested-form";
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 
 type Props = {
   onSuccess?: () => void;
@@ -29,6 +29,7 @@ const AddService = ({ onSuccess }: Props) => {
     useNestedForm<CreateTravelServiceBody>(emptyCreate);
   const { mutateAsync: createService, isPending } = useCreateTravelService();
   const { toast } = useToast();
+  const { options: currencyOptions } = useCurrencies();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +111,7 @@ const AddService = ({ onSuccess }: Props) => {
             name="currency"
             value={formValues.currency}
             handler={handleChange}
-            selectOptions={currencies}
+            selectOptions={currencyOptions}
           />
         </div>
         <Input

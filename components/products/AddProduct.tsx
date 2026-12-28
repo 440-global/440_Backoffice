@@ -20,13 +20,14 @@ import type {
   TypeDetails,
   SubCategory,
 } from "@/types/types";
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 import { getApiError, issuesByField } from "@/lib/api-error";
 import { PRODUCT_VISIBILITIES } from "@/lib/enums";
 import { useCan, useCanManage } from "@/hooks/use-can";
 import PurchaseOptionsStep from "./PurchaseOptionsStep";
 import VariantsStep, { type ColorType } from "./VariantsStep";
 import { RichTextEditor } from "../ui/text-editor";
+import PricingSection, { usePricing, emptyPricing, type PricingValues } from "./PricingSection";
 
 export type AddProductInitialDraft = {
   name?: string;
@@ -51,12 +52,10 @@ type AddProductProps = {
   onCreated?: (product: { id: number; name: string }) => void;
 };
 
-type GeneralValues = {
+type GeneralValues = PricingValues & {
   name: string;
   description: string;
   currency: string;
-  price: number;
-  oldPrice: number;
   supplierId: string;
   categoryId: string;
   subCategoryId: string;
@@ -67,11 +66,10 @@ type GeneralValues = {
 };
 
 const emptyGeneral: GeneralValues = {
+  ...emptyPricing,
   name: "",
   description: "",
   currency: "",
-  price: 0,
-  oldPrice: 0,
   supplierId: "",
   categoryId: "",
   subCategoryId: "",
@@ -116,6 +114,10 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
   const parsedError = submitError ? getApiError(submitError) : null;
   const fieldErrors = parsedError ? issuesByField(parsedError) : {};
 
+  const pricing = usePricing(general, general.subCategoryId, isTelegramDraft);
+
+  const { options: currencyOptions } = useCurrencies();
+
   // A draft from the Telegram thread fills the form once when it arrives.
   useEffect(() => {
     if (!initialDraft) return;
@@ -134,6 +136,7 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
       productTypeId: initialDraft.productTypeId != null ? String(initialDraft.productTypeId) : prev.productTypeId,
       link: initialDraft.link ?? prev.link,
       images: Array.isArray(initialDraft.images) && initialDraft.images.length > 0 ? initialDraft.images : prev.images,
+      pricingMode: Number.isFinite(initialDraft.price) ? "MANUAL" : prev.pricingMode,
     }));
     if (Array.isArray(initialDraft.sizes)) {
       setSizes(Array.from(new Set(initialDraft.sizes.map((item) => String(item).trim()).filter(Boolean))));
@@ -159,15 +162,13 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
     !general.name.trim() && "name",
     general.images.length === 0 && "at least one image",
     !general.currency && "currency",
-    !(general.price > 0) && "price",
-    !(general.oldPrice > 0) && "old price",
+    ...pricing.missing,
     !general.supplierId && "supplier",
     !general.categoryId && "category",
     !general.subCategoryId && "sub-category",
     !general.productTypeId && "product type",
   ].filter(Boolean) as string[];
-  const oldPriceTooLow = general.oldPrice > 0 && general.oldPrice <= general.price;
-  const generalReady = missingGeneral.length === 0 && !oldPriceTooLow;
+  const generalReady = missingGeneral.length === 0 && !pricing.invalid;
 
   const buildBody = (allowDuplicate: boolean): AddProductForm => {
     const images = general.images.map((img) => img.trim()).filter(Boolean);
@@ -176,17 +177,16 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
         name: general.name.trim(),
         description: general.description.trim() || undefined,
         currency: general.currency,
-        price: Number(general.price),
-        oldPrice: Number(general.oldPrice),
+        ...pricing.payload,
         supplierId: Number(general.supplierId),
         subCategoryId: Number(general.subCategoryId),
         productTypeId: Number(general.productTypeId),
         images,
         // The telegram endpoint takes neither visibility nor purchase options.
         ...(isTelegramDraft
-          ? { platform: "telegram", status: true, link: general.link.trim() || undefined }
+          ? { platform: "telegram" as const, status: true, link: general.link.trim() || undefined }
           : { visibility: general.visibility }),
-      } as unknown as AddProductForm["product"],
+      } as AddProductForm["product"],
       colors,
       sizes,
       ...(allowDuplicate && { allowDuplicate: true }),
@@ -271,6 +271,12 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
       >
         {step === "general" && (
           <div>
+            <div className="p-3 rounded-lg bg-(--primary)/10 text-(--primary) border border-(--primary)/50 text-xs mb-8">
+              <h2 className="font-bold">Advice for admins</h2>
+              <p>
+                Create products in the <strong>supplier's currency</strong> (CNY, USD…), not in <strong>naira</strong>. A naira-priced product does not follow the exchange rate, so a currency swing has to be fixed by hand.
+              </p>
+            </div>
             <Input input_type="text" element="input" placeholder="Enter product name" tag="Product name" name="name" value={general.name} handler={handleChange} required maxLength={500} />
 
             {isTelegramDraft ? (
@@ -303,24 +309,19 @@ const AddProduct = ({ initialDraft, onComplete, onCreated }: AddProductProps) =>
               <Input input_type="text" element="input" placeholder="https://t.me/channel/post" tag="Telegram source link" name="link" value={general.link} handler={handleChange} optional />
             )}
 
-            <Input element="select" placeholder="Select currency" tag="Currency" name="currency" value={general.currency} handler={handleChange} selectOptions={currencies} helperText="The currency the prices below are in." required />
-            <AmountInput tag="Product price" name="price" placeholder="Enter price" value={general.price} onChange={(n) => setGeneral((p) => ({ ...p, price: n }))} required error={fieldErrors["product.price"]} />
-            <AmountInput
-              tag="Old price"
-              name="oldPrice"
-              placeholder="Enter old price"
-              value={general.oldPrice}
-              onChange={(n) => setGeneral((p) => ({ ...p, oldPrice: n }))}
-              helperText="Shown crossed out next to the price, so it should be higher."
-              required
-              error={fieldErrors["product.oldPrice"] ?? (oldPriceTooLow ? "Old price must be higher than the price." : undefined)}
-            />
-
+            <Input element="select" placeholder="Select currency" tag="Currency" name="currency" value={general.currency} handler={handleChange} selectOptions={currencyOptions} helperText="The currency the prices below are in." required />
             <Input element="select" placeholder="Select a supplier" tag="Supplier" name="supplierId" value={general.supplierId} handler={handleChange} selectOptions={supplierOptions} onFocus={() => setIsFetchSups(true)} required error={fieldErrors["product.supplierId"]} />
             <Input element="select" placeholder="Select a category" tag="Category" name="categoryId" value={general.categoryId} handler={handleChange} selectOptions={categoryOptions} onFocus={() => setIsFetchCats(true)} required />
             <Input element="select" placeholder="Select a sub-category" tag="Sub-category" name="subCategoryId" value={general.subCategoryId} handler={handleChange} selectOptions={subCategoryOptions} required error={fieldErrors["product.subCategoryId"]} />
             <Input element="select" placeholder="Select a product type" tag="Product type" name="productTypeId" value={general.productTypeId} handler={handleChange} selectOptions={typeOptions} required error={fieldErrors["product.productTypeId"]} />
-            {/* <Input element="textarea" placeholder="Enter description" tag="Product description" name="description" value={general.description} handler={handleChange} optional /> */}
+            <PricingSection
+              values={general}
+              pricing={pricing}
+              currency={general.currency}
+              isTelegramDraft={isTelegramDraft}
+              errors={fieldErrors}
+              onChange={(patch) => setGeneral((p) => ({ ...p, ...patch }))}
+            />
             <RichTextEditor
               tag="Product Description"
               value={general.description}

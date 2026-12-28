@@ -2,7 +2,7 @@
 import { UpdateRatePayload } from '@/types/types'
 import React, { FormEvent, useState } from 'react'
 import { Button, Input } from '../ui'
-import { currenciesShort } from '@/lib/currencies'
+import { currenciesShort, useCurrencies } from '@/lib/currencies'
 import { useUpdateLogisticsRate } from '@/api/rates'
 import { useToast } from '../ui/toast/ToastContext'
 import { useQueryClient } from '@tanstack/react-query'
@@ -23,6 +23,7 @@ const UpdateLogisticsRate = ({ onSuccess }: Props) => {
   const { mutateAsync: updateRate, isPending, error } = useUpdateLogisticsRate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { options: currencyOptions } = useCurrencies();
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -93,7 +94,7 @@ const UpdateLogisticsRate = ({ onSuccess }: Props) => {
           name="currency"
           value={formValues.currency}
           handler={handleChange}
-          selectOptions={currenciesShort}
+          selectOptions={currencyOptions}
         />
 
         <Input 

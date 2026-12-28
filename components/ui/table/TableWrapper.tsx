@@ -101,8 +101,9 @@ export const Table: React.FC<
 
   const toggleAll = (ids: RowKey[]) => {
     const allSelected = ids.every((id) => selectedRows.has(id));
-    const next = new Set<RowKey>(allSelected ? [] : ids);
-
+    const next = new Set(selectedRows);
+    ids.forEach((id) => (allSelected ? next.delete(id) : next.add(id)));
+  
     if (!selectedRowKeys) setInternalSelection(next);
     onSelectionChange?.([...next]);
   };
@@ -276,13 +277,13 @@ export const TableRow: React.FC<
     <tr
       onClick={() => selectable && table.toggleRow(rowId!)}
       className={`
-        border-b border-b-(--table-border)
+        border-b border-b-(--table-border)  last:border-none
         ${selectable ? "cursor-pointer" : ""}
         ${selected ? "bg-(--secondary-accent)" : "hover:bg-(--elevatedHover)"}
         ${className || ""}
       `}
     >
-      {table.selectable && (
+      {selectable && (
         <td className="p-3 w-10">
           <input type="checkbox" checked={selected} readOnly />
         </td>
@@ -298,14 +299,15 @@ export const TableRow: React.FC<
 ========================= */
 
 export const TableColumn: React.FC<
-  React.PropsWithChildren<{ className?: string; checkbox?: boolean }>
-> = ({ children, className, checkbox }) => {
+  React.PropsWithChildren<{ className?: string; checkbox?: boolean; rowIds?: RowKey[] }>
+> = ({ children, className, checkbox, rowIds = [] }) => {
   const table = useTable();
 
-  if (checkbox && table.selectable) {
+  if (checkbox) {
+    if (!table.selectable) return null;
     return (
       <th className="p-3 w-10">
-        <input type="checkbox" />
+        <input type="checkbox" aria-label="Select all on this page" checked={table.isAllSelected(rowIds)} onChange={() => table.toggleAll(rowIds)} />
       </th>
     );
   }

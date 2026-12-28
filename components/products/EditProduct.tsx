@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { RiErrorWarningFill, RiLoader5Line } from "react-icons/ri";
 import { AmountInput, Button, FileUpload, Input, Switch } from "../ui";
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 import { useEditProduct, useGetPurchaseOptions, useSavePurchaseOptions, type SavedPurchaseOptions, useGetSingleProduct, useGetSubCategories, useGetSubCatProductTypes } from "@/api/product";
 import { useGetSuppliers } from "@/api/supplier";
 import PurchaseOptionsStep from "./PurchaseOptionsStep";
@@ -12,13 +12,16 @@ import { getApiError, issuesByField } from "@/lib/api-error";
 import { PRODUCT_VISIBILITIES } from "@/lib/enums";
 import type { EditProductForm, ProductPurchaseOptions, ProductVisibility, SingleProduct, SubCategory, SupplierDetails, TypeDetails } from "@/types/types";
 import { RichTextEditor } from "../ui/text-editor";
+import PricingSection, { usePricing, toPercent, type PricingValues } from "./PricingSection";
 
 type Props = {
   productId: number;
   onClose?: () => void;
 };
 
-const toFormValues = (product: SingleProduct): EditProductForm => ({
+type EditValues = Omit<EditProductForm, keyof PricingValues | "markupPercentOverride" | "oldPricePercentOverride"> & PricingValues;
+
+const toFormValues = (product: SingleProduct): EditValues => ({
   name: product.name ?? "",
   description: product.description ?? "",
   // The admin API returns the price and currency the product is stored in, so saving puts back what was loaded.
@@ -30,6 +33,10 @@ const toFormValues = (product: SingleProduct): EditProductForm => ({
   productTypeId: product.productTypeId ?? 0,
   images: product.images ?? [],
   visibility: product.visibility ?? "PUBLIC",
+  pricingMode: product.pricingMode ?? "MANUAL",
+  costPrice: product.originalPrice ?? 0,
+  markupOverride: product.markupPercentOverride?.toString() ?? "",
+  oldPriceOverride: product.oldPricePercentOverride?.toString() ?? "",
 });
 
 /**
@@ -58,7 +65,17 @@ const EditProductFields = ({
   const [stepIndex, setStepIndex] = useState(0);
   const step = stepKeys[stepIndex];
 
-  const [values, setValues] = useState<EditProductForm>(() => toFormValues(product));
+  const [initial] = useState(() => toFormValues(product));
+  const [values, setValues] = useState<EditValues>(initial);
+  const pricing = usePricing(values, String(values.subCategoryId || ""), false);
+
+  const modeChanged = values.pricingMode !== initial.pricingMode;
+  const costChanged = values.costPrice !== initial.costPrice;
+  const markupChanged = values.markupOverride !== initial.markupOverride;
+  const oldPctChanged = values.oldPriceOverride !== initial.oldPriceOverride;
+  const repriced =
+    modeChanged || costChanged || markupChanged || oldPctChanged ||
+    Number(values.subCategoryId) !== Number(initial.subCategoryId);
   // Options worked out from the price are not saved ones, so they are not copied into the form.
   const [options, setOptions] = useState<ProductPurchaseOptions[]>(() =>
     saved?.source === "SAVED" ? saved.options.map((o) => stripVersion(o)) : [],
@@ -79,35 +96,51 @@ const EditProductFields = ({
   const subCategoryOptions = subCategories?.map((sub: SubCategory) => ({ label: sub.name, value: String(sub.id) }));
   const typeOptions = productTypes?.map((type: TypeDetails) => ({ label: type.name, value: String(type.id) }));
 
+  const { options: currencyOptions } = useCurrencies();
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));
   };
 
-  const oldPriceTooLow = values.oldPrice > 0 && values.oldPrice <= values.price;
   const noImages = values.images.length === 0;
   const missingGeneral = [
     !values.name.trim() && "product name",
     noImages && "an image",
     !values.currency && "currency",
-    values.price <= 0 && "price",
+    pricing.isMarkup && values.costPrice <= 0 && "cost price",
+    !pricing.isMarkup && initial.pricingMode === "MANUAL" && values.price <= 0 && "price",
     !values.subCategoryId && "sub-category",
     !values.productTypeId && "product type",
   ].filter((m): m is string => !!m);
-  const generalReady = missingGeneral.length === 0 && !oldPriceTooLow;
+  // an untouched pricing section shouldn't block other edits
+  const pricingBlocked = pricing.invalid && (repriced || !pricing.isMarkup);
+  const generalReady = missingGeneral.length === 0 && !pricingBlocked;
   const isLast = stepIndex === stepKeys.length - 1;
 
   const submit = () => {
     if (!generalReady) return;
+    const { price, oldPrice, pricingMode, costPrice, markupOverride, oldPriceOverride, ...rest } = values;
+
+    const pricingBody = pricing.isMarkup
+      ? {
+          ...(modeChanged && { pricingMode }),
+          ...(costChanged && { costPrice }),
+          ...(markupChanged && { markupPercentOverride: toPercent(markupOverride) ?? null }),
+          ...(oldPctChanged && { oldPricePercentOverride: toPercent(oldPriceOverride) ?? null }),
+        }
+      : initial.pricingMode === "MARKUP"
+        ? { pricingMode }
+        : { price: Number(price), oldPrice: Number(oldPrice) };
+
     edit.mutate(
       {
         id: product.id,
         body: {
-          ...values,
+          ...rest, 
+          ...pricingBody,
           name: values.name.trim(),
           description: values.description.trim(),
-          price: Number(values.price),
-          oldPrice: Number(values.oldPrice),
           subCategoryId: Number(values.subCategoryId),
           productTypeId: Number(values.productTypeId),
           visibility: values.visibility as ProductVisibility,
@@ -165,17 +198,15 @@ const EditProductFields = ({
             initialUrls={values.images}
             onFilesChange={(urls) => setValues((prev) => ({ ...prev, images: urls }))}
           />
-          <Input element="select" placeholder="Select currency" tag="Currency" name="currency" value={values.currency} handler={handleChange} selectOptions={currencies} helperText="Changing the currency does not convert the prices below." required error={fieldErrors.currency} />
-          <AmountInput tag="Product price" name="price" placeholder="Enter price" value={values.price} onChange={(n) => setValues((p) => ({ ...p, price: n }))} required error={fieldErrors.price} />
-          <AmountInput
-            tag="Old price"
-            name="oldPrice"
-            placeholder="Enter old price"
-            value={values.oldPrice}
-            onChange={(n) => setValues((p) => ({ ...p, oldPrice: n }))}
-            helperText="Shown crossed out next to the price, so it should be higher."
-            optional
-            error={fieldErrors.oldPrice ?? (oldPriceTooLow ? "Old price must be higher than the price." : undefined)}
+          <Input element="select" placeholder="Select currency" tag="Currency" name="currency" value={values.currency} handler={handleChange} selectOptions={currencyOptions} helperText="Changing the currency does not convert the prices below." required error={fieldErrors.currency} />
+          <PricingSection
+            values={values}
+            pricing={pricing}
+            currency={values.currency}
+            isTelegramDraft={false}
+            errors={Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [`product.${k}`, v]))}
+            onChange={(patch) => setValues((p) => ({ ...p, ...patch }))}
+            saved={{ mode: initial.pricingMode, price: initial.price, oldPrice: initial.oldPrice, repriced }}
           />
           <Input element="select" placeholder="Supplier" tag="Supplier" name="supplierId" value={String(product.supplierId)} handler={() => {}} selectOptions={supplierOptions} disabled helperText="A product's supplier cannot be changed." />
           <Input element="select" placeholder="Select a sub-category" tag="Sub-category" name="subCategoryId" value={String(values.subCategoryId || "")} handler={handleChange} selectOptions={subCategoryOptions} required error={fieldErrors.subCategoryId} />

@@ -196,6 +196,7 @@ const InputComponent = ({
           aria-describedby={describedBy}
           wrapperClassName="w-full"
           className={cn("p-3 rounded-lg", styling)}
+          searchable
           onChange={(selected) =>
             handler({
               target: { name, value: selected, type: "select-one" },

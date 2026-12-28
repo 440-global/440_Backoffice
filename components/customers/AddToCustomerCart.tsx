@@ -6,7 +6,7 @@ import { Button, FileUpload, Input } from '../ui'
 import { useAddToCart } from '@/api/cart'
 import { useGetSuppliers } from '@/api/supplier'
 import { useGetCategories, useGetSubCatProductTypes, useGetSubCategory } from '@/api/product'
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 import { useGetBales } from '@/api/bales'
 import { truncateText } from '@/lib/funcs'
 import { describeApiError, getApiError } from '@/lib/api-error'
@@ -103,6 +103,7 @@ const AddToCustomerCart = ({ onSuccess, customerInfo, customerId }: Props) => {
   const [isFetchSups, setIsFetchSups] = useState(false);
   const [isFetchCats, setIsFetchCats] = useState(false);
   const { formValues, setFormValues, handleChange } = useNestedForm(defaultValues);
+  const { options: currencyOptions } = useCurrencies();
 
   useEffect(() => {
     if (!searchTerm) {
@@ -477,7 +478,7 @@ const AddToCustomerCart = ({ onSuccess, customerInfo, customerId }: Props) => {
                     name="product.currency"
                     value={formValues.product.currency}
                     handler={handleChange}
-                    selectOptions={currencies}
+                    selectOptions={currencyOptions}
                   />
 
                   <Input

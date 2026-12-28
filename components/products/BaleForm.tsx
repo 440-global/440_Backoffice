@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useCreateBale } from "@/api/bales";
 import { useGetSingleProduct } from "@/api/product";
 import { getApiError, issuesByField } from "@/lib/api-error";
-import { currencies } from "@/lib/currencies";
+import { currencies, useCurrencies } from "@/lib/currencies";
 import { fmtMoney, fromLocalInputValue } from "@/lib/format";
 import type { BalePriceTier, CreateBale } from "@/types/types";
 import { AmountInput, Button, Input } from "../ui";
@@ -47,6 +47,7 @@ function tierProblem(slots: number, tiers: TierRow[]): string | null {
  */
 const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
   const { data: product } = useGetSingleProduct(productId);
+  const { options: currencyOptions } = useCurrencies();
   const { mutate, isPending, error } = useCreateBale();
   const parsed = error ? getApiError(error) : null;
   const fieldErrors = parsed ? issuesByField(parsed) : {};
@@ -63,9 +64,9 @@ const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
   const [allowSecondPool, setAllowSecondPool] = useState(false);
 
   const productPrice = product ? fmtMoney(product.price, product.currency) : null;
-  const tiersBad = tierProblem(slots, tiers);
+  const isFixedPrice = price > 0 || tiers.length > 0;
   const filledTooMany = filledSlot > slots && slots > 0;
-  const canSubmit = slots >= 1 && !tiersBad && !filledTooMany;
+  const canSubmit = slots >= 1 && !isFixedPrice && !filledTooMany;
 
   const updateTier = (key: number, patch: Partial<TierRow>) => setTiers((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
 
@@ -129,7 +130,7 @@ const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
         name="currency"
         value={currency}
         handler={(e) => setCurrency(e.target.value)}
-        selectOptions={currencies}
+        selectOptions={currencyOptions}
         optional
         error={fieldErrors.currency}
       />
@@ -139,7 +140,11 @@ const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
         placeholder="Enter price"
         value={price}
         onChange={(n) => setPrice(n)}
-        helperText={productPrice ? `Leave empty to use the product's price (${productPrice}).` : "Leave empty to use the product's price."}
+        helperText={
+          isFixedPrice
+            ? "Fixed price: this pool won't change when the product is repriced."
+            : `Leave empty to follow the product's price${productPrice ? ` (currently ${productPrice})` : ""} until someone joins.`
+        }
         optional
         error={fieldErrors.price}
       />
@@ -189,7 +194,7 @@ const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
         <legend className="text-sm font-medium text-(--muted)">Slot prices (optional)</legend>
         <p className="mt-2 text-xs text-(--muted)">
           Give different slots different prices, for example the first 5 slots cheaper. Together the tiers must cover every slot
-          from 1 to {slots > 0 ? slots : "the last"} exactly once. Leave the last slot empty to run to the end.
+          from 1 to {slots > 0 ? slots : "the last"} exactly once. Leave the last slot empty to run to the end. Adding tiers fixes the price, so it won't follow later product price changes.
         </p>
         {tiers.map((t, i) => (
           <div key={t.key} className="mt-3 grid grid-cols-2 gap-2 rounded-md border border-(--table-border) p-2 sm:grid-cols-4">
@@ -210,9 +215,9 @@ const BaleForm = ({ productId, productName, onSuccess, onSkip }: Props) => {
             </button>
           </div>
         ))}
-        {tiersBad && (
+        {isFixedPrice && (
           <p role="alert" className="mt-2 text-xs text-red-500">
-            {tiersBad}
+            {isFixedPrice}
           </p>
         )}
         {fieldErrors.prices && (

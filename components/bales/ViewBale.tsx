@@ -1,7 +1,7 @@
 "use client";
 import { Bale } from '@/types/types'
 import { RiErrorWarningFill, RiGroupFill, RiLoader5Line } from 'react-icons/ri'
-import { Progress } from '../ui'
+import { Badge, Progress } from '../ui'
 import { useGetSingleBale } from '@/api/bales';
 import { FiInfo } from 'react-icons/fi';
 import BuyingSummaryView from '../products/BuyingSummaryView';
@@ -39,6 +39,7 @@ const ViewBale = ({ baleId }: Props) => {
               </p>
               <p className="text-(--muted) line-through">
                 &#8358;{formatPrice(bale!.oldPrice)}
+                {bale.priceOverridden && <Badge variant="primary">Fixed price</Badge>}
               </p>
             </div>
           </div>

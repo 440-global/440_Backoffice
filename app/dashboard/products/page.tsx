@@ -22,6 +22,9 @@ import { useDraftFilters } from '@/hooks/use-draft-filters'
 import { useGetSuppliers } from '@/api/supplier'
 import FilterDrawer from '@/components/ui/filter_drawer'
 import { useQueryClient } from '@tanstack/react-query'
+import ConvertToMarkup from "@/components/products/ConvertToMarkup";
+import { useSwitchToManual } from "@/api/markup";
+import { getApiError } from "@/lib/api-error";
 
 type ProductDrawerFilters = Omit<ProductFilters, "page" | "limit">
 
@@ -178,6 +181,27 @@ const Products = () => {
   const canDelete = useCanDelete("products");
   const canCreateBale = useCanCreate("bales");
 
+  const [selected, setSelected] = useState<SingleProduct[]>([]);
+  const [converting, setConverting] = useState<SingleProduct[] | null>(null);
+  const toManual = useSwitchToManual();
+
+  const manualSelected = selected.filter((p) => p.pricingMode !== "MARKUP");
+  const markupSelected = selected.filter((p) => p.pricingMode === "MARKUP");
+
+  const onSelectionChange = (keys: (string | number)[]) => {
+    const known = new Map([...selected, ...filteredData].map((p) => [p.id, p]));
+    setSelected(keys.map((k) => known.get(k as number)!).filter(Boolean));
+  };
+
+  const handleToManual = async () => {
+    const ok = await confirm({
+      title: "Switch to manual pricing?",
+      message: `${markupSelected.length} product(s) will keep today's price and stop following the markup.`,
+    });
+    if (!ok) return;
+    toManual.mutate(markupSelected.map((p) => Number(p.id)), { onSuccess: () => setSelected([]) });
+  };
+
   const countActive = (f: ProductDrawerFilters) =>
     Object.values(f).filter(Boolean).length;
 
@@ -324,22 +348,42 @@ const Products = () => {
         </Button>
       </div>
 
+      {selected.length > 0 && (
+        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-(--elevated) p-3 text-sm">
+          <span className="mr-auto">{selected.length} selected{selected.length > 500 && " (500 at most per action)"}</span>
+          {manualSelected.length > 0 && (
+            <Button primary disabled={manualSelected.length > 500} onClick={() => setConverting(manualSelected)}>
+              Move to markup ({manualSelected.length})
+            </Button>
+          )}
+          {markupSelected.length > 0 && (
+            <Button disabled={markupSelected.length > 500} isLoading={toManual.isPending} onClick={handleToManual}>
+              Switch to manual ({markupSelected.length})
+            </Button>
+          )}
+          <Button onClick={() => setSelected([])}>Clear</Button>
+        </div>
+      )}
+      {toManual.error && <p role="alert" className="mb-2 text-sm text-red-500">{getApiError(toManual.error).message}</p>}
+
       {/* Products Table */}
       <Table
         aria-label="product Table"
         pageSize={rowsPerPage}
         onPageSizeChange={handlePageSizeChange}
+        selectable={canUpdate}
+        selectedRowKeys={selected.map((p) => p.id)}
+        onSelectionChange={onSelectionChange}
       >
         <TableHeader>
           <TableRow>
+            <TableColumn checkbox rowIds={filteredData.map((p) => p.id)} />
             <TableColumn>ID</TableColumn>
             <TableColumn>Image</TableColumn>
             <TableColumn>Name</TableColumn>
             <TableColumn>Price</TableColumn>
+            <TableColumn>Pricing</TableColumn>
             <TableColumn>Sub-Category</TableColumn>
-            <TableColumn>Supplier</TableColumn>
-            <TableColumn>Platform</TableColumn>
-            <TableColumn>Special</TableColumn>
             <TableColumn>Status</TableColumn>
             <TableColumn>Actions</TableColumn>
           </TableRow>
@@ -370,7 +414,7 @@ const Products = () => {
           }
         >
           {filteredData.map((product: any) => (
-            <TableRow className="bg-(--card)" key={product.id}>
+            <TableRow className="bg-(--card)" key={product.id} rowId={product.id}>
               <TableCell>{product.id}</TableCell>
               <TableCell>
                 <img
@@ -382,21 +426,23 @@ const Products = () => {
                 />
               </TableCell>
               <TableCell>{truncateText(product.name, 30)}</TableCell>
-              <TableCell>&#8358;{product.price.toLocaleString()}</TableCell>
-
+              <TableCell>
+                {product.currency ?? "₦"}{product.price.toLocaleString()}
+                {product.originalPrice != null && (
+                  <p className="text-xs text-(--muted)">Cost {product.costCurrency}{product.originalPrice.toLocaleString()}</p>
+                )}
+              </TableCell>
+              <TableCell>
+                {product.pricingMode === "MARKUP" ? (
+                  <Badge variant="success">
+                    Markup {product.appliedMarkupPercent}% ({product.markupSource?.toLowerCase().replace(/_/g, " ")})
+                  </Badge>
+                ) : product.pricingMode === "MANUAL" ? (
+                  <span className="rounded-full bg-(--elevated) px-2 py-1 text-xs">Manual</span>
+                ) : "—"}
+              </TableCell>
               <TableCell>
                 <ParentSubName id={product.subCategoryId} />
-              </TableCell>
-              <TableCell>{product.supplierId}</TableCell>
-              <TableCell className="capitalize">{product.platform}</TableCell>
-              <TableCell>
-                {product.isSpecial && (
-                  <Badge
-                    variant={`${product.isSpecial == true ? "success" : "danger"}`}
-                  >
-                    {product.isSpecial == true ? "Special" : "Not Special"}
-                  </Badge>
-                )}
               </TableCell>
               <TableCell>
                 {product.status && (
@@ -406,44 +452,46 @@ const Products = () => {
                 )}
               </TableCell>
               <TableCell>
-                <ActionDropdown
-                  actions={[
-                    ...(canView ? [
-                      {
-                        label: "View",
-                        onClick: () => {
-                          setModalType("view");
-                          setSelectedProductId(product.id);
+                <div onClick={(e) => e.stopPropagation()}>
+                  <ActionDropdown
+                    actions={[
+                      ...(canView ? [
+                        {
+                          label: "View",
+                          onClick: () => {
+                            setModalType("view");
+                            setSelectedProductId(product.id);
+                          },
                         },
-                      },
-                    ] : []),
-                    ...(canUpdate ? [
-                      {
-                        label: "Edit",
-                        onClick: () => {
-                          setSelectedProductId(product.id);
-                          setModalType("edit");
+                      ] : []),
+                      ...(canUpdate ? [
+                        {
+                          label: "Edit",
+                          onClick: () => {
+                            setSelectedProductId(product.id);
+                            setModalType("edit");
+                          },
                         },
-                      },
-                    ] : []),
-                    ...(canCreateBale ? [
-                      {
-                        label: "Create Bale",
-                        onClick: () => {
-                          setSelectedProductId(product.id);
-                          setModalType("create-bale");
+                      ] : []),
+                      ...(canCreateBale ? [
+                        {
+                          label: "Create Bale",
+                          onClick: () => {
+                            setSelectedProductId(product.id);
+                            setModalType("create-bale");
+                          },
                         },
-                      },
-                    ] : []),
-                    ...(canDelete ? [
-                      {
-                        label: "Delete",
-                        danger: true,
-                        onClick: () => handleDelete(product),
-                      },
-                    ] : [])
-                  ]}
-                />
+                      ] : []),
+                      ...(canDelete ? [
+                        {
+                          label: "Delete",
+                          danger: true,
+                          onClick: () => handleDelete(product),
+                        },
+                      ] : [])
+                    ]}
+                  />
+                </div>
               </TableCell>
             </TableRow>
           ))}
@@ -562,6 +610,12 @@ const Products = () => {
             productId={selectedProductId}
             onSuccess={() => setSelectedProductId(null)}
           />
+        </MyModal>
+      )}
+
+      {converting && (
+        <MyModal isOpen onClose={() => {}} onXClose={() => setConverting(null)} title="Move to markup pricing">
+          <ConvertToMarkup products={converting} onDone={() => { setConverting(null); setSelected([]); }} />
         </MyModal>
       )}
 

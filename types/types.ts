@@ -172,6 +172,14 @@ export type TypeDetails = {
 
 export type ProductVisibility = "PUBLIC" | "UNLISTED" | "HIDDEN";
 
+export type ProductPricingMode = "MANUAL" | "MARKUP";
+
+export type ProductCostPrice = {
+  price: number,
+  min: number,
+  max: number
+}
+
 /**
  * One way a product can be bought. A pool's size lives on its bale, so only per-buyer limits are set here.
  * `null` for a maximum means no limit.
@@ -190,28 +198,20 @@ export type ProductPurchaseOptions = {
 export type AddProductForm = {
   product: {
     name: string;
-    description: string;
-    price: number | string;
-    oldPrice: number | string;
+    description?: string;
     currency: string;
-    supplierId: string | number;
-    categoryId: string | number;
-    subCategoryId: string | number;
-    productTypeId: string | number;
+    supplierId: number;
+    subCategoryId: number;
+    productTypeId: number;
     images: string[];
+    visibility?: ProductVisibility;
+    platform?: "telegram";
     status?: boolean;
     link?: string;
-    visibility: ProductVisibility;
-  };
-  colors?: {
-    color: string;
-    otherColor: string;
-    images: string[];
-  }[];
+  } & (MarkupPricing | ManualPricing);
+  colors?: { color: string; otherColor: string; images: string[]; hex?: string }[];
   sizes?: string[];
-  /** Create the product even though it looks like one that already exists. */
   allowDuplicate?: boolean;
-  /** Not accepted by the Telegram create endpoint. */
   purchaseOptions?: ProductPurchaseOptions[];
 };
 
@@ -229,13 +229,17 @@ export type DuplicateMatch = {
 export type EditProductForm = {
   name: string;
   description: string;
-  price: number;
-  oldPrice: number;
+  price?: number;
+  oldPrice?: number;
   currency: string;
   isSpecial: boolean;
   subCategoryId: number;
   productTypeId: number;
   images: string[];
+  pricingMode?: ProductPricingMode;
+  costPrice?: number;
+  markupPercentOverride?: number | null;
+  oldPricePercentOverride?: number | null;
   visibility: ProductVisibility;
 };
 
@@ -922,6 +926,7 @@ export type CreateBale = {
   prices?: BalePriceTier[];
   /** Create the pool even though the product already has an open one. */
   allowSecondPool?: boolean;
+  priceOverridden?: boolean;
 };
 
 /** PUT /admin/bale/:id. Send only what changed. */
@@ -937,6 +942,7 @@ export type UpdateBale = {
   prices?: BalePriceTier[];
   isSpecial?: boolean;
   status?: BaleStatus;
+  priceOverridden?: boolean;
 };
 
 export type GetBaleResponse = {
@@ -961,6 +967,7 @@ export type SingleBale = {
   price: number;
   oldPrice: number;
   originalPrice: number | null;
+  priceOverridden: boolean;
   currency: string;
   totalDeliveryFee?: number;
   deliveryFee?: number;
@@ -974,6 +981,7 @@ export type SingleBale = {
   status: BaleStatus;
   prices?: BalePriceTier[] | null;
   isSpecial?: boolean;
+  isSingleSlot: boolean;
   createdAt: string;
   updatedAt: string;
   product: ProductType;
@@ -1601,7 +1609,13 @@ export type SingleProduct = {
   productTypeId: number;
   price: number;
   oldPrice: number;
-  originalPrice: number | null;
+  pricingMode?: ProductPricingMode;
+  originalPrice?: number | null;
+  markupPercentOverride?: number | null;
+  oldPricePercentOverride?: number | null;
+  appliedMarkupPercent?: number | null;
+  costPrices?: ProductCostPrice[] | null;
+  markupSource?: string | null;
   name: string;
   description: string;
   status: boolean;
@@ -1628,6 +1642,7 @@ export type SingleProduct = {
   updatedAt: string;
   deletedAt: null;
   Variants?: [];
+  costCurrency?: string;
   ProductSizes?:
     | {
         id: number;
@@ -1641,6 +1656,7 @@ export type SingleProduct = {
   Colors?: ProductColorVariant[] | null;
   ProductTags?: string[];
   buying: BuyingSummary | null;
+  hotDealEndsAt: string | null;
 };
 
 export type ProductResponse = {
@@ -2712,3 +2728,58 @@ export type MarkupHistoryResponse = {
     totalPages: number 
   } 
 }
+
+export type MarkupRateParams = {
+  subCategoryId: number;
+  costPrice?: number;
+  markupPercentOverride?: number;
+  oldPricePercentOverride?: number;
+};
+
+export type MarkupRates = {
+  configured: boolean;
+  markupPercent: number | null;
+  markupSource: string | null;
+  oldPricePercent: number | null;
+  oldPriceSource: string | null;
+  price: number | null;
+  oldPrice: number | null;
+};
+
+export type MarkupPricing = {
+  pricingMode: "MARKUP";
+  costPrice: number;
+  costPrices?: ProductCostPrice[];
+  markupPercentOverride?: number | null;
+  oldPricePercentOverride?: number | null;
+  price?: never;
+  oldPrice?: never;
+};
+
+export type ManualPricing = {
+  pricingMode?: "MANUAL"; // omitted for Telegram drafts
+  price: number;
+  oldPrice: number;
+  costPrice?: never;
+};
+
+export type ConvertItem = { productId: number; costPrice?: number; markupPercentOverride?: number };
+
+export type ConvertedProduct = {
+  productId: number;
+  name: string;
+  currency: string;
+  costPrice: number;
+  previousPrice: number;
+  price: number;
+  oldPrice: number;
+  markupPercent: number;
+  markupSource: string;
+  repricedPools: number;
+};
+
+export type ConvertResult = {
+  dryRun: boolean;
+  converted: ConvertedProduct[];
+  skipped: { productId: number; reason: string; message: string }[];
+};
