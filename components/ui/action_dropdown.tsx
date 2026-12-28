@@ -152,22 +152,24 @@ const ActionDropdown = ({ actions, position, offset = 6, children }: Props) => {
             }
           >
             {actions.map((action, i) => (
-              <li
-                key={action.label ?? i}
-                role="menuitem"
-                onClick={() => {
-                  action.onClick();
-                  close();
-                }}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-2 rounded cursor-pointer text-sm",
-                  "hover:bg-(--muted)",
-                  action.danger && "text-red-600 hover:bg-red-50",
-                  action.primary && "text-(--primary) hover:bg-(--primary)/20",
-                )}
-              >
-                {action.icon}
-                {action.label}
+              <li key={action.label ?? i} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    action.onClick();
+                    close();
+                  }}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2 rounded cursor-pointer text-sm text-left",
+                    "hover:bg-(--muted) focus-visible:bg-(--muted)",
+                    action.danger && "text-red-600 hover:bg-red-50",
+                    action.primary && "text-(--primary) hover:bg-(--primary)/20",
+                  )}
+                >
+                  {action.icon}
+                  {action.label}
+                </button>
               </li>
             ))}
             {children && (

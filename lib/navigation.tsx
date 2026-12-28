@@ -77,7 +77,7 @@ export const NAV_SECTIONS: NavSection[] = [
         title: "Rates & Charges",
         href: "/dashboard/rates",
         icon: <RiMoneyCnyCircleLine />,
-        matchPaths: ["/dashboard/rates", "/dashboard/shipping-charges"],
+        matchPaths: ["/dashboard/rates", "/dashboard/shipping-charges", "/dashboard/markups"],
       },
     ],
   },
@@ -147,6 +147,8 @@ export const PAGE_TAB_GROUPS: PageTabGroup[] = [
       { title: "Inspection Rates", href: "/dashboard/rates/inspections" },
       { title: "Logistics Rates", href: "/dashboard/rates/logistics" },
       { title: "Shipping Charges", href: "/dashboard/shipping-charges" },
+      { title: "Markups", href: "/dashboard/markups" },
+      { title: "Markup History", href: "/dashboard/markups/history" },
     ],
   },
 ];

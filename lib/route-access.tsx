@@ -25,6 +25,7 @@ const ROUTE_PERMISSIONS: { prefix: string; permission: Permission; exact?: boole
   { prefix: `${BASE}/library`, permission: "library:view" },
   { prefix: `${BASE}/logistics`, permission: "services:view" },
   { prefix: `${BASE}/markets`, permission: "suppliers:view" },
+  { prefix: `${BASE}/markups`, permission: "rates:view" },
   { prefix: `${BASE}/orders`, permission: "orders:view" },
   { prefix: `${BASE}/pay-merchant`, permission: "payments:create" },
   { prefix: `${BASE}/products`, permission: "products:view" },

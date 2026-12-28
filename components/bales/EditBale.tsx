@@ -38,10 +38,17 @@ const toFormValues = (b: SingleBale): FormValues => ({
  * refetch cannot reset what is being typed. Only what changed is sent. Prices here are in naira, as the
  * admin bale endpoint returns them.
  */
-const EditBaleForm = ({ bale, onSuccess }: { bale: SingleBale; onSuccess: () => void }) => {
+const EditBaleForm = ({
+  bale,
+  onSuccess,
+}: {
+  bale: SingleBale;
+  onSuccess: () => void;
+}) => {
   const [initial] = useState<FormValues>(() => toFormValues(bale));
   const [values, setValues] = useState<FormValues>(initial);
   const [nothingChanged, setNothingChanged] = useState(false);
+  const [followProduct, setFollowProduct] = useState(false);
   const { mutate, isPending, error } = useUpdateBale(bale.id);
   const parsed = error ? getApiError(error) : null;
   const fieldErrors = parsed ? issuesByField(parsed) : {};
@@ -59,12 +66,21 @@ const EditBaleForm = ({ bale, onSuccess }: { bale: SingleBale; onSuccess: () => 
     if (!canSubmit) return;
     const body: UpdateBale = {};
     if (values.slot !== initial.slot) body.slot = values.slot;
-    if (values.quantity !== initial.quantity && values.quantity > 0) body.quantity = values.quantity;
-    if (values.filledSlot !== initial.filledSlot) body.filledSlot = values.filledSlot;
-    if (values.price !== initial.price) body.price = values.price;
-    if (values.oldPrice !== initial.oldPrice && values.oldPrice > 0) body.oldPrice = values.oldPrice;
-    if (values.originalPrice !== initial.originalPrice && values.originalPrice > 0) body.originalPrice = values.originalPrice;
-    if (values.endIn !== initial.endIn && values.endIn) body.endIn = fromLocalInputValue(values.endIn);
+    if (values.quantity !== initial.quantity && values.quantity > 0)
+      body.quantity = values.quantity;
+    if (values.filledSlot !== initial.filledSlot)
+      body.filledSlot = values.filledSlot;
+    if (followProduct) body.priceOverridden = false;
+    else if (values.price !== initial.price) body.price = values.price;
+    if (values.oldPrice !== initial.oldPrice && values.oldPrice > 0)
+      body.oldPrice = values.oldPrice;
+    if (
+      values.originalPrice !== initial.originalPrice &&
+      values.originalPrice > 0
+    )
+      body.originalPrice = values.originalPrice;
+    if (values.endIn !== initial.endIn && values.endIn)
+      body.endIn = fromLocalInputValue(values.endIn);
     if (Object.keys(body).length === 0) {
       setNothingChanged(true);
       return;
@@ -77,8 +93,25 @@ const EditBaleForm = ({ bale, onSuccess }: { bale: SingleBale; onSuccess: () => 
       <p className="mb-2 text-sm text-(--muted)">
         {bale.product.name} · bale {bale.baleId ?? `#${bale.id}`}
       </p>
-      <AmountInput name="slot" tag="Number of slots" value={values.slot} onChange={(n) => set("slot", n)} integer min={1} required error={fieldErrors.slot} />
-      <AmountInput name="quantity" tag="Units in the bale" value={values.quantity} onChange={(n) => set("quantity", n)} integer optional error={fieldErrors.quantity} />
+      <AmountInput
+        name="slot"
+        tag="Number of slots"
+        value={values.slot}
+        onChange={(n) => set("slot", n)}
+        integer
+        min={1}
+        required
+        error={fieldErrors.slot}
+      />
+      <AmountInput
+        name="quantity"
+        tag="Units in the bale"
+        value={values.quantity}
+        onChange={(n) => set("quantity", n)}
+        integer
+        optional
+        error={fieldErrors.quantity}
+      />
       <AmountInput
         name="filledSlot"
         tag="Slots taken"
@@ -88,21 +121,94 @@ const EditBaleForm = ({ bale, onSuccess }: { bale: SingleBale; onSuccess: () => 
         allowZero
         helperText="Slots paid for by customers. Change it only to correct a mistake."
         optional
-        error={fieldErrors.filledSlot ?? (filledTooMany ? "More than the number of slots." : undefined)}
+        error={
+          fieldErrors.filledSlot ??
+          (filledTooMany ? "More than the number of slots." : undefined)
+        }
       />
-      <AmountInput name="price" tag="Price (NGN)" value={values.price} onChange={(n) => set("price", n)} required error={fieldErrors.price} />
-      <AmountInput name="oldPrice" tag="Old price (NGN)" value={values.oldPrice} onChange={(n) => set("oldPrice", n)} optional error={fieldErrors.oldPrice} />
-      <AmountInput name="originalPrice" tag="Original price / cost (NGN)" value={values.originalPrice} onChange={(n) => set("originalPrice", n)} optional error={fieldErrors.originalPrice} />
-      <Input element="input" input_type="datetime-local" name="endIn" value={values.endIn} handler={(e) => set("endIn", e.target.value)} tag="Pool ends" optional error={fieldErrors.endIn} />
+      <AmountInput
+        name="price"
+        tag="Price (NGN)"
+        value={values.price}
+        onChange={(n) => {
+          if (n !== initial.price) setFollowProduct(false);
+          set("price", n);
+        }}
+        helperText={
+          values.price !== initial.price
+            ? "Saving this fixes the price, so product price changes won't affect this pool."
+            : bale.priceOverridden
+              ? "This price was set by hand."
+              : undefined
+        }
+        required
+        error={fieldErrors.price}
+      />
+      {bale.priceOverridden && (
+        <label className="mb-3 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={followProduct}
+            onChange={(e) => {
+              setFollowProduct(e.target.checked);
+              setNothingChanged(false);
+              if (e.target.checked)
+                setValues((prev) => ({ ...prev, price: initial.price }));
+            }}
+          />
+          <span>
+            Follow the product price again
+            <span className="block text-(--muted)">
+              A pool that customers have joined keeps its current price.
+            </span>
+          </span>
+        </label>
+      )}
+      <AmountInput
+        name="oldPrice"
+        tag="Old price (NGN)"
+        value={values.oldPrice}
+        onChange={(n) => set("oldPrice", n)}
+        optional
+        error={fieldErrors.oldPrice}
+      />
+      <AmountInput
+        name="originalPrice"
+        tag="Original price / cost (NGN)"
+        value={values.originalPrice}
+        onChange={(n) => set("originalPrice", n)}
+        optional
+        error={fieldErrors.originalPrice}
+      />
+      <Input
+        element="input"
+        input_type="datetime-local"
+        name="endIn"
+        value={values.endIn}
+        handler={(e) => set("endIn", e.target.value)}
+        tag="Pool ends"
+        optional
+        error={fieldErrors.endIn}
+      />
 
-      {nothingChanged && <p className="mb-3 text-sm text-(--muted)">Nothing has changed yet.</p>}
+      {nothingChanged && (
+        <p className="mb-3 text-sm text-(--muted)">Nothing has changed yet.</p>
+      )}
       {parsed && (
         <p role="alert" className="mb-3 text-sm text-red-500">
           {parsed.message}
-          {parsed.issues.length > 0 && Object.keys(fieldErrors).length === 0 ? ": " + parsed.issues.map((i) => i.message).join("; ") : ""}
+          {parsed.issues.length > 0 && Object.keys(fieldErrors).length === 0
+            ? ": " + parsed.issues.map((i) => i.message).join("; ")
+            : ""}
         </p>
       )}
-      <Button type="submit" primary isFullWidth isLoading={isPending} disabled={!canSubmit}>
+      <Button
+        type="submit"
+        primary
+        isFullWidth
+        isLoading={isPending}
+        disabled={!canSubmit}
+      >
         {isPending ? "Saving..." : "Save changes"}
       </Button>
     </form>

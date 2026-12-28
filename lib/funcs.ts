@@ -1,3 +1,5 @@
+import { PricingSource } from "@/types/types";
+
 export const truncateText = (str: string, words: number) => {
   return str.slice(0, words) + "...";
 };
@@ -26,3 +28,17 @@ export const getInitials = (name: string) =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('');
+
+export function getSourceLabel(
+  source: PricingSource,
+  categoryNames: Map<number, string>,
+  subcategoryNames: Map<number, string>,
+): string {
+  if (source === "GLOBAL") return "Global";
+  if (source === "DEFAULT") return "Default";
+
+  const id = Number(source.split(":")[1]);
+  const names = source.startsWith("CATEGORY:") ? categoryNames : subcategoryNames;
+
+  return names.get(id) ?? source;
+}
