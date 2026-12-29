@@ -43,6 +43,15 @@ const ROUTE_PERMISSIONS: { prefix: string; permission: Permission; exact?: boole
   { prefix: `${BASE}/travel-services`, permission: "travel:view" },
 ];
 
+/**
+ * Pages for super admins only. Not a permission, so no custom role can open them; the API enforces the
+ * same rule.
+ */
+const SUPER_ADMIN_ROUTES = [`${BASE}/audit-trail`];
+
+const isSuperAdminRoute = (pathname: string) =>
+  SUPER_ADMIN_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
 export function requiredPermission(pathname: string): Permission | null {
   const match = ROUTE_PERMISSIONS
     .filter(({ prefix, exact }) =>
@@ -56,6 +65,7 @@ export function requiredPermission(pathname: string): Permission | null {
 
 /** Same check for the sidebar: `items.filter((i) => canAccess(role, i.href))`. */
 export function canAccess(user: { role?: string; permissions?: readonly string[] } | null | undefined, pathname: string) {
+  if (isSuperAdminRoute(pathname)) return user?.role === "super_admin";
   const required = requiredPermission(pathname);
   return !required || can(user?.permissions, required, user?.role);
 }

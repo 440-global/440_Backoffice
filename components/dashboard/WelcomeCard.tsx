@@ -29,6 +29,7 @@ import {
   RiUserForbidFill,
   RiArrowRightLine,
   RiHandHeartLine,
+  RiHistoryLine,
 } from "react-icons/ri";
 import { useAuth } from "@/hooks/use-auth";
 import { canAccess, requiredPermission } from "@/lib/route-access";
@@ -94,6 +95,7 @@ const GROUPS: QuickGroup[] = [
     links: [
       { title: "Admins", description: "Admin accounts", href: "/dashboard/admins", icon: <RiAdminFill /> },
       { title: "Roles", description: "Roles and permissions", href: "/dashboard/roles", icon: <RiUserForbidFill /> },
+      { title: "Audit Trail", description: "Who did what, and when", href: "/dashboard/audit-trail", icon: <RiHistoryLine /> },
     ],
   },
 ];

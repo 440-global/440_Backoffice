@@ -14,7 +14,6 @@ type Props = {
 
 const defaultValues: AddAdminPayload = {
   email: "",
-  password: "",
   name: "",
   phoneNumber: "",
   roleId: 0,
@@ -42,18 +41,31 @@ const AddAdmin = ({ onSuccess }: Props) => {
 
     const body: AddAdminPayload = {
       email: formValues.email.trim(),
-      password: formValues.password.trim(),
       name: formValues.name.trim(),
       phoneNumber: formValues.phoneNumber.trim(),
       roleId: Number(formValues.roleId),
       role: roles?.find((r) => r.id === Number(formValues.roleId))?.key ?? "",
     };
 
-    createAdmin({ body }, { onSuccess });
-  };
+    // The error toast and the field errors already say what went wrong
+    const result = await createAdmin({ body }).catch(() => null);
+    if (!result) return;
 
-  const passwordTooShort =
-    formValues.password.length > 0 && formValues.password.length < 8;
+    toast(
+      result.inviteSent
+        ? {
+            title: "Admin added",
+            description: `A link to set their password was emailed to ${body.email}. It lasts 24 hours.`,
+            variant: "success",
+          }
+        : {
+            title: "Admin added, but the email was not sent",
+            description: "Use “Send Password Reset” in the admins list to send them a link.",
+            variant: "warning",
+          },
+    );
+    onSuccess();
+  };
 
   const handleRoleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const roleId = Number(e.target.value);
@@ -84,8 +96,9 @@ const AddAdmin = ({ onSuccess }: Props) => {
         name="email"
         value={formValues.email}
         handler={handleChange}
-        placeholder="Enter admin email"
+        placeholder="name@get440.com"
         tag="Email address"
+        helperText="Use a get440.com address. They will be emailed a link to set their own password."
         required
         error={fieldErrors.email}
       />
@@ -114,24 +127,9 @@ const AddAdmin = ({ onSuccess }: Props) => {
         required
         error={fieldErrors.roleId}
       />
-      <Input
-        element="input"
-        input_type="password"
-        name="password"
-        value={formValues.password}
-        handler={handleChange}
-        placeholder="At least 8 characters"
-        tag="Password"
-        required
-        maxLength={128}
-        error={
-          fieldErrors.temporaryPassword ??
-          (passwordTooShort ? "Use at least 8 characters." : undefined)
-        }
-      />
       <Button
         primary
-        disabled={isPending || passwordTooShort}
+        disabled={isPending}
         isFullWidth
         type="submit"
       >

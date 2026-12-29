@@ -3,6 +3,7 @@
 import { useGetAdmin } from '@/api/admin'
 import { fmtDate } from '@/lib/format'
 import { getInitials } from '@/lib/funcs'
+import Badge from '../ui/badge'
 import React from 'react'
 import { RiLoader5Fill } from 'react-icons/ri'
 
@@ -70,21 +71,28 @@ const ViewAdmin = ({ adminId }: Props) => {
       {/* Role */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
         <h3 className="mb-4 text-sm font-semibold text-gray-900">Role</h3>
+        {!admin.role.name && (
+          <p className="mb-4 text-sm text-red-700">
+            This account cannot sign in. The back office always gives new admins a role, so it was probably added another way. Check who added it before giving it a role.
+          </p>
+        )}
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name" value={admin.role.name} />
-          <Field label="Key" value={admin.role.key} />
+          <Field label="Name" value={admin.role.name || <Badge variant="danger">No role</Badge>} />
+          <Field label="Key" value={admin.role.key || '—'} />
           <Field
             label="Type"
             value={
-              <span
-                className={`rounded-md px-2 py-1 text-xs ${
-                  admin.role.isSystem
-                    ? 'bg-purple-100 text-purple-700'
-                    : 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                {admin.role.isSystem ? 'System role' : 'Custom role'}
-              </span>
+              admin.role.name ? (
+                <span
+                  className={`rounded-md px-2 py-1 text-xs ${
+                    admin.role.isSystem
+                      ? 'bg-purple-100 text-purple-700'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  {admin.role.isSystem ? 'System role' : 'Custom role'}
+                </span>
+              ) : '—'
             }
           />
         </dl>

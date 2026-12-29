@@ -2530,10 +2530,11 @@ export type Admin = {
   email: string,
   phoneNumber: string,
   status: boolean,
+  /** `name` is null when the account has no role. The API never creates one like that: treat it as suspicious. */
   role: {
-    id: number,
+    id: number | null,
     key: string,
-    name: string,
+    name: string | null,
     isSystem: boolean
   },
   createdAt: string,
@@ -2577,11 +2578,79 @@ export type Role = {
 
 export type AddAdminPayload = {
   email: string,
-  password: string,
   name: string,
   phoneNumber: string,
   roleId: number,
   role: string
+}
+
+export type AddAdminResult = {
+  admin: Admin,
+  /** False when the email with the set-password link could not be sent. */
+  inviteSent: boolean
+}
+
+// Audit trail (super admins only)
+export type AuditActor = {
+  id: number,
+  name: string | null,
+  email: string,
+  deleted: boolean
+}
+
+export type AuditResult = "success" | "failed";
+
+export type AuditLogItem = {
+  id: number,
+  createdAt: string | null,
+  /** Null when no admin account is behind it: a failed sign-in or the Telegram bot. See actorLabel. */
+  actor: AuditActor | null,
+  actorLabel: string | null,
+  action: string,
+  entity: string,
+  entityId: number | null,
+  entityLabel: string | null,
+  source: string | null,
+  result: AuditResult,
+  statusCode: number | null,
+  method: string | null,
+  path: string | null,
+  ip: string | null
+}
+
+export type AuditLogDetail = AuditLogItem & {
+  userAgent: string | null,
+  requestId: string | null,
+  oldValue: unknown,
+  newValue: unknown
+}
+
+export type AuditLogs = {
+  data: AuditLogItem[],
+  meta: Admins["meta"]
+}
+
+export type AuditLogFilters = {
+  adminId?: string,
+  action?: string,
+  entity?: string,
+  source?: string,
+  result?: AuditResult,
+  search?: string,
+  from?: string,
+  to?: string
+}
+
+export type AuditLogParams = AuditLogFilters & {
+  page: number,
+  limit: number
+}
+
+export type AuditFilterOptions = {
+  actions: string[],
+  entities: string[],
+  sources: string[],
+  admins: AuditActor[]
 }
 
 export type PatchAdminPayload = {
