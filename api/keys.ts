@@ -45,5 +45,10 @@ export const qk = {
     all: ['markups'] as const,
     global: ['markups', 'global'] as const,
     history: ['markup-history'] as const
+  },
+  auditLogs: {
+    all: ['audit-logs'] as const,
+    detail: (id: number) => ['audit-logs', id] as const,
+    filters: ['audit-logs', 'filters'] as const
   }
 } as const;

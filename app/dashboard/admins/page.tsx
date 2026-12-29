@@ -2,6 +2,7 @@
 
 import { useDeleteAdmin, useGetAllAdmins, useGetRoles, useSendAdminPasswordReset } from "@/api/admin";
 import { ActionDropdown, Button, Card, Input } from "@/components/ui";
+import Badge from "@/components/ui/badge";
 import { useCan, useCanCreate, useCanDelete, useCanManage, useCanUpdate, useCanView } from "@/hooks/use-can";
 import { Admin, AdminParams } from "@/types/types";
 import React, { useState } from "react";
@@ -200,7 +201,7 @@ const Admins = (props: Props) => {
               <TableCell>{ admin.name }</TableCell>
               <TableCell>{ admin.email }</TableCell>
               <TableCell>{ admin.phoneNumber }</TableCell>
-              <TableCell>{ admin.role.name }</TableCell>
+              <TableCell>{ admin.role.name || <Badge variant="danger">No role</Badge> }</TableCell>
               <TableCell>
               <ActionDropdown
                   actions={[

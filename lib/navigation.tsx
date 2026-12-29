@@ -4,6 +4,7 @@ import {
   RiTruckLine, RiFileList3Fill, RiCarLine, RiHandCoinLine, RiPlaneFill,
   RiBarChartFill, RiBookShelfFill, RiTelegramFill, RiCustomerService2Fill,
   RiMoneyDollarCircleFill, RiMoneyCnyCircleLine, RiAdminFill, RiUserForbidFill,
+  RiHistoryLine,
 } from "react-icons/ri";
 import { LuChartBar } from "react-icons/lu";
 import type { NavSection, PageTabGroup } from "@/types/types";
@@ -91,6 +92,7 @@ export const NAV_SECTIONS: NavSection[] = [
       },
       { title: "Admins", href: "/dashboard/admins", icon: <RiAdminFill /> },
       { title: "Roles", href: "/dashboard/roles", icon: <RiUserForbidFill /> },
+      { title: "Audit Trail", href: "/dashboard/audit-trail", icon: <RiHistoryLine /> },
     ],
   },
 ];

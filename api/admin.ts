@@ -1,6 +1,6 @@
 import { useAdminMutation } from "@/hooks/use-admin-mutation";
 import http from "@/lib/http"
-import { AddAdminPayload, AddRolePayload, Admin, AdminParams, AdminProfileDetails, Admins, EditRolePayload, PatchAdminPayload, PermissionGroup, Role } from "@/types/types";
+import { AddAdminPayload, AddAdminResult, AddRolePayload, Admin, AdminParams, AdminProfileDetails, Admins, EditRolePayload, PatchAdminPayload, PermissionGroup, Role } from "@/types/types";
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { qk } from "./keys";
 
@@ -40,11 +40,10 @@ export const useGetAdmin = (adminId: number) => {
 };
 
 export const useAddAdmin = () => 
-  useAdminMutation<unknown, { body: AddAdminPayload }>({
+  useAdminMutation<AddAdminResult, { body: AddAdminPayload }>({
     mutationFn: async ({ body }) => 
-      await http.post(`/admin/admins`, body),
+      (await http.post(`/admin/admins`, body)).data.data,
     invalidate: [qk.admins.all],
-    successMessage: "Admin added",
     silentError: false,
   });
 
